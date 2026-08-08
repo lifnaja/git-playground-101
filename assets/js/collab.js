@@ -104,7 +104,7 @@ function renderCollab() {
 
     // User A (always has a repo — git init already done)
     elA.innerHTML = stateCollab.localA.length === 0 ? emptyMsg('Repo ว่าง — กด commit เพื่อเริ่ม') : '';
-    stateCollab.localA.forEach(c => elA.innerHTML += commitCardHTML(c, {
+    [...stateCollab.localA].reverse().forEach(c => elA.innerHTML += commitCardHTML(c, {
         bg: 'bg-sky-500/10', border: 'border-sky-500/30', text: 'text-sky-200', accent: 'text-sky-400'
     }));
 
@@ -113,7 +113,7 @@ function renderCollab() {
         elR.innerHTML = emptyMsg('ยังไม่มี Repo บน GitHub');
     } else {
         elR.innerHTML = '';
-        stateCollab.remote.forEach(c => elR.innerHTML += commitCardHTML(c, {
+        [...stateCollab.remote].reverse().forEach(c => elR.innerHTML += commitCardHTML(c, {
             bg: 'bg-purple-500/10', border: 'border-purple-500/30', text: 'text-purple-200', accent: 'text-purple-400'
         }));
     }
@@ -123,7 +123,7 @@ function renderCollab() {
         elB.innerHTML = emptyMsg('ยังไม่ได้ clone');
     } else {
         elB.innerHTML = stateCollab.localB.length === 0 ? emptyMsg('Repo ว่าง') : '';
-        stateCollab.localB.forEach(c => elB.innerHTML += commitCardHTML(c, {
+        [...stateCollab.localB].reverse().forEach(c => elB.innerHTML += commitCardHTML(c, {
             bg: 'bg-pink-500/10', border: 'border-pink-500/30', text: 'text-pink-200', accent: 'text-pink-400'
         }));
     }
@@ -175,9 +175,11 @@ function setCollabExplanation(html) {
 }
 
 // Reuse the flying-card animation from basic.js.
-// Call AFTER renderCollab() so both source & destination cards are in the DOM.
+// Call AFTER renderCollab(). All commit columns render newest-first, so the
+// moved cards sit at the TOP (start) of both source and destination.
 function collabFly(sourceId, destId, count) {
-    animateTransfer(captureCardRects(sourceId), destId, count);
+    const fromRects = cardEls(sourceId, count, true).map(c => c.getBoundingClientRect());
+    animateTransfer(fromRects, cardEls(destId, count, true));
 }
 
 const collabLocalId = (user) => user === 'A' ? 'collab-local-a' : 'collab-local-b';

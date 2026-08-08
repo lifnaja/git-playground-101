@@ -56,9 +56,9 @@ function updateBasicUI() {
     });
 
     // Render Local
-    containerLocal.innerHTML = stateBasic.localCommits.length === 0 ? 
+    containerLocal.innerHTML = stateBasic.localCommits.length === 0 ?
         '<div class="text-xs text-gray-600 text-center py-8 border border-dashed border-gray-800 rounded-xl">ยังไม่มี Commit ใน Local</div>' : '';
-    stateBasic.localCommits.forEach(c => {
+    [...stateBasic.localCommits].reverse().forEach(c => { // newest on top
         containerLocal.innerHTML += `
             <div class="file-card bg-blue-500/10 border border-blue-500/30 p-2.5 rounded-xl flex flex-col gap-1 text-xs text-blue-200 font-mono node-pop">
                 <div class="flex items-center justify-between">
@@ -74,9 +74,9 @@ function updateBasicUI() {
     });
 
     // Render Remote
-    containerRemote.innerHTML = stateBasic.remoteCommits.length === 0 ? 
+    containerRemote.innerHTML = stateBasic.remoteCommits.length === 0 ?
         '<div class="text-xs text-gray-600 text-center py-8 border border-dashed border-gray-800 rounded-xl">ยังไม่ได้ Push ขึ้น Remote</div>' : '';
-    stateBasic.remoteCommits.forEach(c => {
+    [...stateBasic.remoteCommits].reverse().forEach(c => { // newest on top
         containerRemote.innerHTML += `
             <div class="file-card bg-purple-500/10 border border-purple-500/30 p-2.5 rounded-xl flex flex-col gap-1 text-xs text-purple-200 font-mono node-pop">
                 <div class="flex items-center justify-between">
@@ -136,18 +136,23 @@ function captureCardRects(containerId) {
     return Array.from(el.children).map(c => c.getBoundingClientRect());
 }
 
-// Fly ghost cards from their old positions (srcRects) to the freshly rendered
-// destination cards, so items look like they physically travel between stages.
-function animateTransfer(srcRects, toContainerId, count) {
-    const toEl = document.getElementById(toContainerId);
-    if (!toEl || count <= 0) return;
+// Return the N card elements at the start (top) or end (bottom) of a container.
+// Columns that render newest-first (reversed) put new cards at the start.
+function cardEls(containerId, count, atStart) {
+    const el = document.getElementById(containerId);
+    if (!el || count <= 0) return [];
+    const kids = Array.from(el.children);
+    return atStart ? kids.slice(0, count) : kids.slice(-count);
+}
 
-    const newCards = Array.from(toEl.children).slice(-count); // newest cards are appended last
-    const fromRects = srcRects.slice(-count);
+// Fly ghost cards from source rects to the given destination card elements,
+// so items look like they physically travel between columns.
+function animateTransfer(fromRects, toCards) {
+    if (!toCards || !toCards.length) return;
 
-    newCards.forEach((destCard, i) => {
+    toCards.forEach((destCard, i) => {
         const fromRect = fromRects[i] || fromRects[fromRects.length - 1];
-        if (!fromRect) return;
+        if (!fromRect || !destCard) return;
         const destRect = destCard.getBoundingClientRect();
 
         // Hide the real card until its ghost arrives
@@ -201,7 +206,7 @@ function gitAdd() {
     stateBasic.workingFiles = [];
     logTerminal(`git add .`, `เตรียมย้ายไฟล์ทั้งหมดขึ้นสู่ Staging Area เพื่อรอ Commit`);
     updateBasicUI();
-    animateTransfer(srcRects, 'container-staging', movedCount);
+    animateTransfer(srcRects, cardEls('container-staging', movedCount, false));
 }
 
 // Stage a single working file (click on its card) -> git add <file>
@@ -214,7 +219,7 @@ function gitAddFile(index) {
     stateBasic.workingFiles.splice(index, 1);
     logTerminal(`git add ${file.name}`, `ย้ายเฉพาะไฟล์ ${file.name} ขึ้น Staging Area (stage แบบเลือกไฟล์)`);
     updateBasicUI();
-    if (clickedRect) animateTransfer([clickedRect], 'container-staging', 1);
+    if (clickedRect) animateTransfer([clickedRect], cardEls('container-staging', 1, false));
 }
 
 function gitCommit() {
@@ -231,17 +236,19 @@ function gitCommit() {
     stateBasic.commitCounter++;
     logTerminal(`git commit -m "${msg}"`, `สร้าง Snapshot บันทึกข้อมูลรหัส [${hash}] ใน Local Repository สำเร็จ`);
     updateBasicUI();
-    animateTransfer(srcRects, 'container-local', 1); // staged files collapse into one commit
+    // staged files collapse into one commit; local renders newest-first (top)
+    animateTransfer([srcRects[srcRects.length - 1]], cardEls('container-local', 1, true));
 }
 
 function gitPush() {
     if (stateBasic.localCommits.length === stateBasic.remoteCommits.length) return;
-    const srcRects = captureCardRects('container-local');
     const movedCount = stateBasic.localCommits.length - stateBasic.remoteCommits.length;
     stateBasic.remoteCommits = JSON.parse(JSON.stringify(stateBasic.localCommits));
     logTerminal(`git push origin main`, `อัปโหลด Commit ทั้งหมดขึ้นไปสร้างการเปลี่ยนแปลงบน Remote GitHub เรียบร้อยแล้ว!`);
     updateBasicUI();
-    animateTransfer(srcRects, 'container-remote', movedCount);
+    // both columns render newest-first: pushed commits sit at the top of each
+    const fromRects = cardEls('container-local', movedCount, true).map(c => c.getBoundingClientRect());
+    animateTransfer(fromRects, cardEls('container-remote', movedCount, true));
 }
 
 function resetBasicFlow() {
