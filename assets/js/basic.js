@@ -27,14 +27,15 @@ function updateBasicUI() {
     // Render Working
     containerWorking.innerHTML = stateBasic.workingFiles.length === 0 ? 
         '<div class="text-xs text-gray-600 text-center py-8 border border-dashed border-gray-800 rounded-xl">ไม่มีการแก้ไขไฟล์ในขณะนี้</div>' : '';
-    stateBasic.workingFiles.forEach(file => {
+    stateBasic.workingFiles.forEach((file, idx) => {
         containerWorking.innerHTML += `
-            <div class="file-card bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-xl flex items-center justify-between text-xs text-amber-200 font-mono node-pop">
+            <div onclick="gitAddFile(${idx})" title="คลิกเพื่อ git add ${file.name}" class="file-card group bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400/60 p-2.5 rounded-xl flex items-center justify-between text-xs text-amber-200 font-mono node-pop cursor-pointer transition">
                 <div class="flex items-center gap-2">
                     <i class="fa-regular fa-file-code text-amber-400"></i>
                     <span>${file.name}</span>
                 </div>
-                <span class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-300">${file.status}</span>
+                <span class="text-[10px] bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-300 group-hover:hidden">${file.status}</span>
+                <span class="text-[10px] bg-emerald-500/20 px-1.5 py-0.5 rounded text-emerald-300 hidden group-hover:inline-flex items-center gap-1"><i class="fa-solid fa-plus"></i> add</span>
             </div>
         `;
     });
@@ -201,6 +202,19 @@ function gitAdd() {
     logTerminal(`git add .`, `เตรียมย้ายไฟล์ทั้งหมดขึ้นสู่ Staging Area เพื่อรอ Commit`);
     updateBasicUI();
     animateTransfer(srcRects, 'container-staging', movedCount);
+}
+
+// Stage a single working file (click on its card) -> git add <file>
+function gitAddFile(index) {
+    if (index < 0 || index >= stateBasic.workingFiles.length) return;
+    const workingEl = document.getElementById('container-working');
+    const clickedRect = workingEl.children[index] && workingEl.children[index].getBoundingClientRect();
+    const file = stateBasic.workingFiles[index];
+    stateBasic.stagingFiles.push(file);
+    stateBasic.workingFiles.splice(index, 1);
+    logTerminal(`git add ${file.name}`, `ย้ายเฉพาะไฟล์ ${file.name} ขึ้น Staging Area (stage แบบเลือกไฟล์)`);
+    updateBasicUI();
+    if (clickedRect) animateTransfer([clickedRect], 'container-staging', 1);
 }
 
 function gitCommit() {
