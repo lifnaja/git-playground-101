@@ -197,27 +197,22 @@
                     </div>
                 </div>
 
-                <!-- Explanation / Cheatsheet -->
-                <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col justify-between shadow-xl">
-                    <div>
-                        <h3 class="text-md font-semibold text-gray-200 mb-3 flex items-center gap-2">
-                            <i class="fa-solid fa-lightbulb text-yellow-400"></i>
-                            สรุปคำสั่งที่ใช้งานง่าย
+                <!-- Live git log --graph -->
+                <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-md font-semibold text-gray-200 flex items-center gap-2">
+                            <i class="fa-solid fa-code-commit text-yellow-400"></i>
+                            git log --oneline --graph
                         </h3>
-                        <ul class="space-y-2 text-xs text-gray-300">
-                            <li class="p-2 bg-gray-950 rounded-lg border border-gray-800">
-                                <code class="text-emerald-400 font-bold">git add &lt;file&gt;</code> หรือ <code class="text-emerald-400">git add .</code><br>
-                                <span class="text-gray-400">นำไฟล์จาก Working Space ไปพักไว้ใน Staging Area</span>
-                            </li>
-                            <li class="p-2 bg-gray-950 rounded-lg border border-gray-800">
-                                <code class="text-blue-400 font-bold">git commit -m "ข้อความ"</code><br>
-                                <span class="text-gray-400">บันทึกสถานะไฟล์ใน Staging ลงฐานข้อมูลเครื่อง Local</span>
-                            </li>
-                            <li class="p-2 bg-gray-950 rounded-lg border border-gray-800">
-                                <code class="text-purple-400 font-bold">git push origin main</code><br>
-                                <span class="text-gray-400">ส่ง Commit ทั้งหมดจาก Local เครื่องเราขึ้น GitHub</span>
-                            </li>
-                        </ul>
+                        <span class="text-[10px] font-mono text-gray-500">branch: main</span>
+                    </div>
+                    <div id="git-log-graph" class="bg-gray-950 rounded-xl border border-gray-800 p-3 font-mono text-xs overflow-y-auto flex-grow min-h-[180px] space-y-1">
+                        <!-- populated by renderGitLog() -->
+                    </div>
+                    <div class="mt-3 text-[11px] text-gray-500 flex flex-col gap-1 border-t border-gray-800 pt-3">
+                        <span><span class="text-amber-400 font-mono">HEAD -&gt; main</span> = commit ล่าสุดในเครื่อง (Local)</span>
+                        <span><span class="text-purple-400 font-mono">origin/main</span> = จุดที่ push ขึ้น GitHub แล้ว</span>
+                        <span><span class="text-amber-400">*</span> = ยังไม่ push &nbsp;·&nbsp; <span class="text-purple-400">*</span> = push แล้ว</span>
                     </div>
                 </div>
             </div>

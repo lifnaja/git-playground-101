@@ -126,6 +126,46 @@ function updateBasicUI() {
         btnPush.disabled = true;
         btnPush.classList.add('opacity-50', 'cursor-not-allowed');
     }
+
+    renderGitLog();
+}
+
+// Render a live `git log --oneline --graph` of the Local repo, with
+// HEAD -> main and origin/main pointers so learners see pushed vs local-only.
+function renderGitLog() {
+    const el = document.getElementById('git-log-graph');
+    if (!el) return;
+
+    const commits = stateBasic.localCommits;
+    if (commits.length === 0) {
+        el.innerHTML = '<div class="text-gray-600 text-center py-6">ยังไม่มี commit — กด commit เพื่อดู git log</div>';
+        return;
+    }
+
+    const headHash = commits[commits.length - 1].hash;                       // latest local commit
+    const pushed = new Set(stateBasic.remoteCommits.map(c => c.hash));        // commits on GitHub
+    const originHash = stateBasic.remoteCommits.length
+        ? stateBasic.remoteCommits[stateBasic.remoteCommits.length - 1].hash  // tip of origin/main
+        : null;
+
+    let html = '';
+    [...commits].reverse().forEach(c => { // newest on top
+        const refs = [];
+        if (c.hash === headHash) refs.push('<span class="text-amber-400 font-bold">HEAD -&gt; main</span>');
+        if (c.hash === originHash) refs.push('<span class="text-purple-400 font-bold">origin/main</span>');
+        const refStr = refs.length
+            ? ` <span class="text-gray-500">(</span>${refs.join('<span class="text-gray-500">, </span>')}<span class="text-gray-500">)</span>`
+            : '';
+        const star = pushed.has(c.hash) ? 'text-purple-400' : 'text-amber-400';
+        html += `<div class="flex items-start gap-2">
+            <span class="${star} font-bold">*</span>
+            <div class="flex-1 truncate">
+                <span class="text-yellow-500">${c.hash}</span>${refStr}
+                <span class="text-gray-300">${c.msg}</span>
+            </div>
+        </div>`;
+    });
+    el.innerHTML = html;
 }
 
 // --- Flying card animation between stage columns ---
