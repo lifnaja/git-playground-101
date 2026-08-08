@@ -65,6 +65,9 @@ function updateBasicUI() {
                     <span class="text-[10px] text-gray-400">${c.files.length} ไฟล์</span>
                 </div>
                 <div class="text-gray-300 text-[11px] truncate">"${c.msg}"</div>
+                <div class="flex flex-wrap gap-1 mt-0.5">
+                    ${c.files.map(f => `<span class="inline-flex items-center gap-1 text-[9px] bg-blue-500/15 text-blue-300 px-1.5 py-0.5 rounded"><i class="fa-regular fa-file-code"></i>${f.name}</span>`).join('')}
+                </div>
             </div>
         `;
     });
@@ -80,6 +83,9 @@ function updateBasicUI() {
                     <span class="text-[10px] text-purple-300">Synced</span>
                 </div>
                 <div class="text-gray-300 text-[11px] truncate">"${c.msg}"</div>
+                <div class="flex flex-wrap gap-1 mt-0.5">
+                    ${c.files.map(f => `<span class="inline-flex items-center gap-1 text-[9px] bg-purple-500/15 text-purple-300 px-1.5 py-0.5 rounded"><i class="fa-regular fa-file-code"></i>${f.name}</span>`).join('')}
+                </div>
             </div>
         `;
     });
