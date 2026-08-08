@@ -121,6 +121,60 @@ function updateBasicUI() {
     }
 }
 
+// --- Flying card animation between stage columns ---
+// Capture current on-screen positions of a container's cards (before state change)
+function captureCardRects(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return [];
+    return Array.from(el.children).map(c => c.getBoundingClientRect());
+}
+
+// Fly ghost cards from their old positions (srcRects) to the freshly rendered
+// destination cards, so items look like they physically travel between stages.
+function animateTransfer(srcRects, toContainerId, count) {
+    const toEl = document.getElementById(toContainerId);
+    if (!toEl || count <= 0) return;
+
+    const newCards = Array.from(toEl.children).slice(-count); // newest cards are appended last
+    const fromRects = srcRects.slice(-count);
+
+    newCards.forEach((destCard, i) => {
+        const fromRect = fromRects[i] || fromRects[fromRects.length - 1];
+        if (!fromRect) return;
+        const destRect = destCard.getBoundingClientRect();
+
+        // Hide the real card until its ghost arrives
+        destCard.style.opacity = '0';
+
+        const ghost = destCard.cloneNode(true);
+        ghost.classList.remove('node-pop');
+        Object.assign(ghost.style, {
+            opacity: '1', position: 'fixed', margin: '0',
+            left: fromRect.left + 'px', top: fromRect.top + 'px',
+            width: fromRect.width + 'px', height: fromRect.height + 'px',
+            zIndex: '60', pointerEvents: 'none'
+        });
+        document.body.appendChild(ghost);
+
+        const dx = destRect.left - fromRect.left;
+        const dy = destRect.top - fromRect.top;
+        const delay = i * 90; // stagger multiple cards
+
+        setTimeout(() => {
+            requestAnimationFrame(() => {
+                ghost.style.transition = 'transform 0.55s cubic-bezier(0.45, 0, 0.18, 1), box-shadow 0.55s';
+                ghost.style.transform = `translate(${dx}px, ${dy}px)`;
+                ghost.style.boxShadow = '0 12px 32px rgba(0,0,0,0.55)';
+            });
+        }, delay);
+
+        setTimeout(() => {
+            destCard.style.opacity = '';
+            ghost.remove();
+        }, delay + 600);
+    });
+}
+
 function createOrModifyFile() {
     const fileName = stateBasic.fileCounter === 1 ? 'index.html' : (stateBasic.fileCounter === 2 ? 'styles.css' : `app_${stateBasic.fileCounter}.js`);
     stateBasic.workingFiles.push({
@@ -134,14 +188,18 @@ function createOrModifyFile() {
 
 function gitAdd() {
     if (stateBasic.workingFiles.length === 0) return;
+    const srcRects = captureCardRects('container-working');
+    const movedCount = stateBasic.workingFiles.length;
     stateBasic.stagingFiles = [...stateBasic.stagingFiles, ...stateBasic.workingFiles];
     stateBasic.workingFiles = [];
     logTerminal(`git add .`, `เตรียมย้ายไฟล์ทั้งหมดขึ้นสู่ Staging Area เพื่อรอ Commit`);
     updateBasicUI();
+    animateTransfer(srcRects, 'container-staging', movedCount);
 }
 
 function gitCommit() {
     if (stateBasic.stagingFiles.length === 0) return;
+    const srcRects = captureCardRects('container-staging');
     const hash = Math.random().toString(36).substring(2, 7);
     const msg = `Commit #${stateBasic.commitCounter}: Update code files`;
     stateBasic.localCommits.push({
@@ -153,13 +211,17 @@ function gitCommit() {
     stateBasic.commitCounter++;
     logTerminal(`git commit -m "${msg}"`, `สร้าง Snapshot บันทึกข้อมูลรหัส [${hash}] ใน Local Repository สำเร็จ`);
     updateBasicUI();
+    animateTransfer(srcRects, 'container-local', 1); // staged files collapse into one commit
 }
 
 function gitPush() {
     if (stateBasic.localCommits.length === stateBasic.remoteCommits.length) return;
+    const srcRects = captureCardRects('container-local');
+    const movedCount = stateBasic.localCommits.length - stateBasic.remoteCommits.length;
     stateBasic.remoteCommits = JSON.parse(JSON.stringify(stateBasic.localCommits));
     logTerminal(`git push origin main`, `อัปโหลด Commit ทั้งหมดขึ้นไปสร้างการเปลี่ยนแปลงบน Remote GitHub เรียบร้อยแล้ว!`);
     updateBasicUI();
+    animateTransfer(srcRects, 'container-remote', movedCount);
 }
 
 function resetBasicFlow() {
