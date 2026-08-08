@@ -1,20 +1,32 @@
 // ==========================================
-// PAGE 2: COLLABORATION (USER A <-> USER B)
+// PAGE 2: COLLABORATION SANDBOX (USER A <-> USER B)
+// Free-form: each user has their own commit/push/pull (B also clone).
+// Buttons enable based on real ahead/behind state vs the GitHub remote.
 // ==========================================
 let stateCollab = {
     localA: [],   // commits on User A's machine
     localB: [],   // commits on User B's machine
     remote: [],   // commits on GitHub
-    step: 0,
     cloned: false,
-    commitCounter: 1
+    commitCounter: 0
 };
 
-function makeCommit(msg) {
+// Pool of realistic commit messages (cycled)
+const COLLAB_MSGS = [
+    'setup project', 'add login page', 'add profile page', 'fix navbar bug',
+    'update styles', 'add unit tests', 'refactor api', 'improve README'
+];
+
+function makeCommit(user) {
     const hash = Math.random().toString(36).substring(2, 7);
-    const c = { hash, msg };
+    const msg = COLLAB_MSGS[stateCollab.commitCounter % COLLAB_MSGS.length];
     stateCollab.commitCounter++;
-    return c;
+    return { hash, msg, author: user };
+}
+
+// Commits present in `src` but not in `dst` (compared by hash)
+function commitsNotIn(src, dst) {
+    return src.filter(c => !dst.some(d => d.hash === c.hash));
 }
 
 function logCollab(user, cmd, desc) {
@@ -31,14 +43,55 @@ function logCollab(user, cmd, desc) {
 }
 
 function commitCardHTML(c, colorSet) {
+    const authorColor = c.author === 'A' ? 'text-sky-300 bg-sky-500/15' : 'text-pink-300 bg-pink-500/15';
     return `
         <div class="file-card ${colorSet.bg} border ${colorSet.border} p-2.5 rounded-xl flex flex-col gap-1 text-xs ${colorSet.text} font-mono node-pop">
             <div class="flex items-center justify-between">
                 <span class="font-bold ${colorSet.accent}"><i class="fa-solid fa-hashtag"></i> ${c.hash}</span>
+                <span class="text-[9px] px-1.5 py-0.5 rounded ${authorColor}">by ${c.author}</span>
             </div>
             <div class="text-gray-300 text-[11px] truncate">"${c.msg}"</div>
         </div>
     `;
+}
+
+// --- Button styling helpers ---
+const COLLAB_BTN_BASE = 'w-full py-2 px-3 rounded-lg text-xs font-mono transition font-semibold flex items-center justify-between gap-2';
+const COLLAB_BTN_DISABLED = COLLAB_BTN_BASE + ' bg-gray-800 text-gray-500 cursor-not-allowed';
+function collabBtnActive(color) {
+    return COLLAB_BTN_BASE + ` bg-${color}-600 hover:bg-${color}-500 text-white shadow`;
+}
+
+function setCollabBtn(id, enabled, activeClass, badgeId, badgeText) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.disabled = !enabled;
+    btn.className = enabled ? activeClass : COLLAB_BTN_DISABLED;
+    if (badgeId) {
+        const b = document.getElementById(badgeId);
+        if (b) b.textContent = badgeText || '';
+    }
+}
+
+function setCollabStatus(id, active, ahead, behind) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const base = 'text-[10px] font-mono px-2 py-0.5 rounded-full border ';
+    if (!active) {
+        el.className = base + 'bg-gray-800 text-gray-500 border-gray-700';
+        el.textContent = 'ยังไม่ clone';
+        return;
+    }
+    if (ahead === 0 && behind === 0) {
+        el.className = base + 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+        el.textContent = 'sync ✓';
+        return;
+    }
+    const parts = [];
+    if (ahead) parts.push(`↑${ahead}`);
+    if (behind) parts.push(`↓${behind}`);
+    el.className = base + 'bg-amber-500/10 text-amber-400 border-amber-500/30';
+    el.textContent = parts.join(' ');
 }
 
 function renderCollab() {
@@ -49,17 +102,17 @@ function renderCollab() {
 
     const emptyMsg = (txt) => `<div class="text-xs text-gray-600 text-center py-8 border border-dashed border-gray-800 rounded-xl">${txt}</div>`;
 
-    // User A
-    elA.innerHTML = stateCollab.localA.length === 0 ? emptyMsg('ยังไม่มีโปรเจกต์') : '';
+    // User A (always has a repo — git init already done)
+    elA.innerHTML = stateCollab.localA.length === 0 ? emptyMsg('Repo ว่าง — กด commit เพื่อเริ่ม') : '';
     stateCollab.localA.forEach(c => elA.innerHTML += commitCardHTML(c, {
         bg: 'bg-sky-500/10', border: 'border-sky-500/30', text: 'text-sky-200', accent: 'text-sky-400'
     }));
 
     // Remote
-    if (!stateCollab.remote.length && stateCollab.step === 0) {
+    if (stateCollab.remote.length === 0) {
         elR.innerHTML = emptyMsg('ยังไม่มี Repo บน GitHub');
     } else {
-        elR.innerHTML = stateCollab.remote.length === 0 ? emptyMsg('Repo ว่าง') : '';
+        elR.innerHTML = '';
         stateCollab.remote.forEach(c => elR.innerHTML += commitCardHTML(c, {
             bg: 'bg-purple-500/10', border: 'border-purple-500/30', text: 'text-purple-200', accent: 'text-purple-400'
         }));
@@ -79,7 +132,7 @@ function renderCollab() {
     const remoteStatus = document.getElementById('collab-remote-status');
     if (stateCollab.remote.length === 0) {
         remoteStatus.className = 'text-xs text-amber-400/80 mb-3';
-        remoteStatus.innerHTML = '⚠️ ยังไม่มี Repo บน GitHub — รอ User A สร้างและ push';
+        remoteStatus.innerHTML = '⚠️ ยังไม่มี Repo บน GitHub — รอ User A push ครั้งแรก';
     } else {
         remoteStatus.className = 'text-xs text-emerald-400/80 mb-3';
         remoteStatus.innerHTML = '✅ Repo กลางพร้อมใช้งาน — เป็นแหล่งความจริงกลาง (Single Source of Truth)';
@@ -89,30 +142,32 @@ function renderCollab() {
     document.getElementById('collab-count-a').innerText = stateCollab.localA.length;
     document.getElementById('collab-count-b').innerText = stateCollab.localB.length;
     document.getElementById('collab-count-remote').innerText = stateCollab.remote.length;
-}
 
-// Which user owns each step (A = sky, B = pink)
-const collabStepOwner = { 1: 'sky', 2: 'pink', 3: 'sky', 4: 'pink', 5: 'pink', 6: 'sky' };
-const collabBtnBase = 'flex flex-col items-start p-3 rounded-xl text-left transition group';
-const collabActiveClass = {
-    sky:  `${collabBtnBase} bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30`,
-    pink: `${collabBtnBase} bg-pink-500/10 hover:bg-pink-500/20 border border-pink-500/30`
-};
-const collabDisabledClass = `${collabBtnBase} bg-gray-800 border border-gray-700 opacity-50 cursor-not-allowed`;
+    // --- Compute ahead/behind and drive buttons ---
+    const aheadA = commitsNotIn(stateCollab.localA, stateCollab.remote).length;
+    const behindA = commitsNotIn(stateCollab.remote, stateCollab.localA).length;
+    const aheadB = stateCollab.cloned ? commitsNotIn(stateCollab.localB, stateCollab.remote).length : 0;
+    const behindB = stateCollab.cloned ? commitsNotIn(stateCollab.remote, stateCollab.localB).length : 0;
 
-// Enable only the next step button; disable all others
-function collabAdvance(nextStepNum) {
-    for (let i = 1; i <= 6; i++) {
-        const btn = document.getElementById(`collab-btn-${i}`);
-        if (!btn) continue;
-        if (i === nextStepNum) {
-            btn.disabled = false;
-            btn.className = collabActiveClass[collabStepOwner[i]];
-        } else {
-            btn.disabled = true;
-            btn.className = collabDisabledClass;
-        }
+    setCollabStatus('collab-status-a', true, aheadA, behindA);
+    setCollabStatus('collab-status-b', stateCollab.cloned, aheadB, behindB);
+
+    // User A buttons
+    setCollabBtn('collab-a-commit', true, collabBtnActive('sky'));
+    setCollabBtn('collab-a-push', aheadA > 0, collabBtnActive('purple'), 'collab-a-push-badge', aheadA > 0 ? `↑${aheadA}` : '');
+    setCollabBtn('collab-a-pull', behindA > 0, collabBtnActive('emerald'), 'collab-a-pull-badge', behindA > 0 ? `↓${behindA}` : '');
+
+    // User B buttons (clone gate)
+    const cloneBtn = document.getElementById('collab-b-clone');
+    if (stateCollab.cloned) {
+        cloneBtn.classList.add('hidden');
+    } else {
+        cloneBtn.classList.remove('hidden');
+        setCollabBtn('collab-b-clone', stateCollab.remote.length > 0, collabBtnActive('pink'));
     }
+    setCollabBtn('collab-b-commit', stateCollab.cloned, collabBtnActive('pink'));
+    setCollabBtn('collab-b-push', stateCollab.cloned && aheadB > 0, collabBtnActive('purple'), 'collab-b-push-badge', aheadB > 0 ? `↑${aheadB}` : '');
+    setCollabBtn('collab-b-pull', stateCollab.cloned && behindB > 0, collabBtnActive('emerald'), 'collab-b-pull-badge', behindB > 0 ? `↓${behindB}` : '');
 }
 
 function setCollabExplanation(html) {
@@ -125,127 +180,85 @@ function collabFly(sourceId, destId, count) {
     animateTransfer(captureCardRects(sourceId), destId, count);
 }
 
-function collabStep1_initPushA() {
-    const c1 = makeCommit('Initial commit: setup project');
-    stateCollab.localA = [c1];
-    stateCollab.remote = [ { ...c1 } ];
-    stateCollab.step = 1;
-    logCollab('A', 'git init', 'สร้าง Local Repository บนเครื่องของ A');
-    logCollab('A', 'git commit -m "Initial commit"', `บันทึก commit แรก [${c1.hash}]`);
-    logCollab('A', 'git remote add origin <url> && git push -u origin main', 'สร้าง Repo บน GitHub แล้วอัปโหลด commit ขึ้นไป');
+const collabLocalId = (user) => user === 'A' ? 'collab-local-a' : 'collab-local-b';
+const collabLocalKey = (user) => user === 'A' ? 'localA' : 'localB';
+
+// --- Actions ---
+function collabCommit(user) {
+    if (user === 'B' && !stateCollab.cloned) return;
+    const c = makeCommit(user);
+    stateCollab[collabLocalKey(user)].push(c);
+    logCollab(user, `git commit -m "${c.msg}"`, `${user} แก้โค้ดและสร้าง commit ใหม่ [${c.hash}] (อยู่แค่ในเครื่อง)`);
     setCollabExplanation(`
-        <div class="p-3 bg-sky-500/10 border border-sky-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-sky-400 font-mono text-xs">User A: init + push</div>
-            <p>A เริ่มโปรเจกต์ในเครื่องตัวเอง สร้าง commit แรก แล้ว <code class="text-purple-300">push</code> ขึ้น GitHub เพื่อให้มี "แหล่งกลาง" ที่ทีมแชร์กันได้</p>
+        <div class="p-3 bg-${user === 'A' ? 'sky' : 'pink'}-500/10 border border-${user === 'A' ? 'sky' : 'pink'}-500/30 rounded-xl space-y-1">
+            <div class="font-bold text-${user === 'A' ? 'sky' : 'pink'}-400 font-mono text-xs">commit</div>
+            <p>commit ถูกบันทึกใน Local ของ ${user} เท่านั้น — คนอื่นยังไม่เห็น จนกว่าจะ <code class="text-purple-300">push</code> ขึ้น GitHub</p>
         </div>
     `);
-    collabAdvance(2);
     renderCollab();
-    collabFly('collab-local-a', 'collab-remote', 1); // push c1 up to GitHub
 }
 
-function collabStep2_cloneB() {
-    stateCollab.cloned = true;
-    stateCollab.localB = stateCollab.remote.map(c => ({ ...c }));
-    const gained = stateCollab.localB.length;
-    stateCollab.step = 2;
-    logCollab('B', 'git clone <url>', `ก๊อป Repo ทั้งหมดจาก GitHub ลงเครื่อง B (ได้ ${stateCollab.localB.length} commit)`);
+function collabPush(user) {
+    const local = stateCollab[collabLocalKey(user)];
+    const ahead = commitsNotIn(local, stateCollab.remote);
+    if (ahead.length === 0) return;
+    ahead.forEach(c => stateCollab.remote.push({ ...c }));
+    logCollab(user, 'git push', `ส่ง ${ahead.length} commit จากเครื่อง ${user} ขึ้น GitHub`);
     setCollabExplanation(`
-        <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-pink-400 font-mono text-xs">User B: clone</div>
-            <p>B เข้าร่วมทีม ใช้ <code class="text-purple-300">git clone</code> ดึงทั้ง Repo จาก GitHub มาลงเครื่องครั้งแรก ตอนนี้ A และ B มีโค้ดชุดเดียวกันแล้ว</p>
+        <div class="p-3 bg-purple-500/10 border border-purple-500/30 rounded-xl space-y-1">
+            <div class="font-bold text-purple-400 font-mono text-xs">push</div>
+            <p>${user} ส่ง commit ที่มีแต่ในเครื่องขึ้น GitHub ตอนนี้เพื่อนคนอื่นจะเห็นได้เมื่อ <code class="text-purple-300">pull</code></p>
         </div>
     `);
-    collabAdvance(3);
     renderCollab();
-    collabFly('collab-remote', 'collab-local-b', gained); // clone repo down to B
+    collabFly(collabLocalId(user), 'collab-remote', ahead.length);
 }
 
-function collabStep3_commitPushA() {
-    const c2 = makeCommit('Add login feature');
-    stateCollab.localA.push(c2);
-    stateCollab.remote.push({ ...c2 });
-    stateCollab.step = 3;
-    logCollab('A', 'git commit -m "Add login feature"', `A แก้โค้ดและสร้าง commit ใหม่ [${c2.hash}]`);
-    logCollab('A', 'git push', 'อัปโหลด commit ใหม่ขึ้น GitHub');
-    setCollabExplanation(`
-        <div class="p-3 bg-sky-500/10 border border-sky-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-sky-400 font-mono text-xs">User A: commit + push</div>
-            <p>A ทำงานต่อ แล้ว push ขึ้นกลาง สังเกตว่า <span class="text-pink-400">B ยังไม่เห็นงานนี้</span> จนกว่าจะ pull</p>
-        </div>
-    `);
-    collabAdvance(4);
-    renderCollab();
-    collabFly('collab-local-a', 'collab-remote', 1); // push c2 up to GitHub
-}
-
-function collabStep4_pullB() {
-    const beforeB = stateCollab.localB.length;
-    stateCollab.localB = stateCollab.remote.map(c => ({ ...c }));
-    const gained = stateCollab.localB.length - beforeB;
-    stateCollab.step = 4;
-    logCollab('B', 'git pull', 'ดึงงานล่าสุดจาก GitHub — B ได้ commit ของ A ครบแล้ว');
-    setCollabExplanation(`
-        <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-pink-400 font-mono text-xs">User B: pull</div>
-            <p>B ใช้ <code class="text-purple-300">git pull</code> ดึงงานของ A ลงมา ตอนนี้ B sync ตรงกับ GitHub แล้ว</p>
-        </div>
-    `);
-    collabAdvance(5);
-    renderCollab();
-    collabFly('collab-remote', 'collab-local-b', gained); // pull A's work down to B
-}
-
-function collabStep5_commitPushB() {
-    const c3 = makeCommit('Add profile page');
-    stateCollab.localB.push(c3);
-    stateCollab.remote.push({ ...c3 });
-    stateCollab.step = 5;
-    logCollab('B', 'git commit -m "Add profile page"', `B แก้โค้ดและสร้าง commit ใหม่ [${c3.hash}]`);
-    logCollab('B', 'git push', 'อัปโหลดงานของ B ขึ้น GitHub');
-    setCollabExplanation(`
-        <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-pink-400 font-mono text-xs">User B: commit + push</div>
-            <p>ถึงตา B ทำงานบ้าง แล้ว push ขึ้นกลาง ตอนนี้ <span class="text-sky-400">A ยังไม่เห็นงานของ B</span> จนกว่าจะ pull</p>
-        </div>
-    `);
-    collabAdvance(6);
-    renderCollab();
-    collabFly('collab-local-b', 'collab-remote', 1); // push c3 up to GitHub
-}
-
-function collabStep6_pullA() {
-    const beforeA = stateCollab.localA.length;
-    stateCollab.localA = stateCollab.remote.map(c => ({ ...c }));
-    const gained = stateCollab.localA.length - beforeA;
-    stateCollab.step = 6;
-    logCollab('A', 'git pull', 'A ดึงงานของ B ลงมา — ทั้งทีม sync ตรงกันครบทุกเครื่องแล้ว 🎉');
+function collabPull(user) {
+    const key = collabLocalKey(user);
+    const behind = commitsNotIn(stateCollab.remote, stateCollab[key]);
+    if (behind.length === 0) return;
+    behind.forEach(c => stateCollab[key].push({ ...c }));
+    logCollab(user, 'git pull', `ดึง ${behind.length} commit ใหม่จาก GitHub ลงเครื่อง ${user}`);
     setCollabExplanation(`
         <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-emerald-400 font-mono text-xs">🎉 ทั้งทีม sync ตรงกัน!</div>
-            <p>ตอนนี้ A, B และ GitHub มี commit ครบชุดเดียวกัน นี่คือวงจรการทำงานร่วมกันพื้นฐาน: <strong>pull ก่อนเริ่ม → commit → push → เพื่อน pull</strong> วนไปเรื่อยๆ</p>
+            <div class="font-bold text-emerald-400 font-mono text-xs">pull</div>
+            <p>${user} ดึงงานล่าสุดจาก GitHub ลงมา sync ให้ตรงกับส่วนกลาง — เห็นงานของเพื่อนแล้ว</p>
         </div>
     `);
-    collabAdvance(-1); // no next step
     renderCollab();
-    collabFly('collab-remote', 'collab-local-a', gained); // pull B's work down to A
+    collabFly('collab-remote', collabLocalId(user), behind.length);
+}
+
+function collabClone() {
+    if (stateCollab.cloned || stateCollab.remote.length === 0) return;
+    stateCollab.cloned = true;
+    stateCollab.localB = stateCollab.remote.map(c => ({ ...c }));
+    logCollab('B', 'git clone <url>', `B ก๊อป repo ทั้งหมดจาก GitHub ลงเครื่อง (${stateCollab.localB.length} commit)`);
+    setCollabExplanation(`
+        <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl space-y-1">
+            <div class="font-bold text-pink-400 font-mono text-xs">clone</div>
+            <p>B เข้าร่วมทีม — <code class="text-purple-300">git clone</code> ก๊อป repo จาก GitHub ครั้งแรก จากนี้ B commit/push/pull ได้เหมือน A</p>
+        </div>
+    `);
+    renderCollab();
+    collabFly('collab-remote', 'collab-local-b', stateCollab.localB.length);
 }
 
 function resetCollab() {
     stateCollab = {
         localA: [], localB: [], remote: [],
-        step: 0, cloned: false, commitCounter: 1
+        cloned: false, commitCounter: 0
     };
     const term = document.getElementById('collab-terminal');
-    term.innerHTML = '> รีเซ็ตสำเร็จ กดปุ่ม "1. [A] git init + push" เพื่อเริ่มใหม่...';
+    term.innerHTML = '> รีเซ็ตสำเร็จ — ลองกด commit ที่ฝั่ง User A แล้ว push ดูก่อน...';
     setCollabExplanation(`
         <p class="p-3 bg-gray-950 rounded-xl border border-gray-800">
             📌 <strong class="text-white">แนวคิดหลัก:</strong> ทุกคนมี Repo ของตัวเองในเครื่อง (Local) ส่วน <span class="text-purple-400">GitHub</span> เป็นตัวกลาง
-            <br>• <code class="text-purple-300">push</code> = ส่งงานขึ้นกลาง
-            <br>• <code class="text-purple-300">pull</code> = ดึงงานล่าสุดจากกลางลงมา
-            <br>• <code class="text-purple-300">clone</code> = ก๊อป Repo ครั้งแรก
+            <br>• <code class="text-purple-300">push</code> = ส่ง commit ในเครื่องขึ้นกลาง (เปิดเมื่อ ↑ ahead)
+            <br>• <code class="text-purple-300">pull</code> = ดึง commit ใหม่จากกลางลงมา (เปิดเมื่อ ↓ behind)
+            <br>• <code class="text-purple-300">clone</code> = ก๊อป Repo ครั้งแรก (ฝั่ง B)
         </p>
     `);
-    collabAdvance(1);
     renderCollab();
 }

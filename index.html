@@ -293,47 +293,37 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Step Controls -->
                 <div class="lg:col-span-2 bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col gap-4 shadow-xl">
-                    <h2 class="text-lg font-semibold text-gray-200 flex items-center gap-2">
-                        <i class="fa-solid fa-people-arrows text-emerald-400"></i>
-                        ขั้นตอนการทำงานร่วมกัน (กดตามลำดับ 1 → 6)
-                    </h2>
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-200 flex items-center gap-2">
+                            <i class="fa-solid fa-people-arrows text-emerald-400"></i>
+                            โหมด Sandbox — กดเล่นได้อิสระ
+                        </h2>
+                        <p class="text-xs text-gray-400 mt-1">แต่ละคนมีปุ่มของตัวเอง ปุ่มจะเปิดเมื่อ "ทำได้จริง" — <span class="text-purple-300">push</span> เมื่อมี commit ใหม่ในเครื่อง (↑), <span class="text-emerald-300">pull</span> เมื่อ GitHub มีของใหม่ (↓)</p>
+                    </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- Step 1 -->
-                        <button id="collab-btn-1" onclick="collabStep1_initPushA()" class="flex flex-col items-start p-3 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 rounded-xl text-left transition group">
-                            <span class="text-sky-400 font-mono text-xs font-bold mb-1 group-hover:underline">1. [A] git init + push</span>
-                            <span class="text-xs text-gray-300">A สร้างโปรเจกต์, commit แรก แล้ว push ขึ้น GitHub</span>
-                        </button>
+                        <!-- User A panel -->
+                        <div class="p-3 bg-gray-950 border border-sky-500/30 rounded-xl flex flex-col gap-2">
+                            <div class="flex items-center justify-between mb-1">
+                                <div class="flex items-center gap-2 text-sky-400 font-semibold text-sm"><i class="fa-solid fa-user-astronaut"></i> User A</div>
+                                <span id="collab-status-a" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700"></span>
+                            </div>
+                            <button id="collab-a-commit" onclick="collabCommit('A')"><span><i class="fa-solid fa-pen-to-square mr-1"></i> แก้โค้ด + commit</span></button>
+                            <button id="collab-a-push" onclick="collabPush('A')"><span><i class="fa-solid fa-arrow-up mr-1"></i> git push</span><span id="collab-a-push-badge" class="text-[10px]"></span></button>
+                            <button id="collab-a-pull" onclick="collabPull('A')"><span><i class="fa-solid fa-arrow-down mr-1"></i> git pull</span><span id="collab-a-pull-badge" class="text-[10px]"></span></button>
+                        </div>
 
-                        <!-- Step 2 -->
-                        <button id="collab-btn-2" onclick="collabStep2_cloneB()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
-                            <span class="text-pink-400 font-mono text-xs font-bold mb-1 group-hover:underline">2. [B] git clone</span>
-                            <span class="text-xs text-gray-300">B ดึงโปรเจกต์จาก GitHub มาลงเครื่องครั้งแรก</span>
-                        </button>
-
-                        <!-- Step 3 -->
-                        <button id="collab-btn-3" onclick="collabStep3_commitPushA()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
-                            <span class="text-sky-400 font-mono text-xs font-bold mb-1 group-hover:underline">3. [A] commit + push</span>
-                            <span class="text-xs text-gray-300">A แก้โค้ดเพิ่ม commit ใหม่ แล้ว push ขึ้น GitHub</span>
-                        </button>
-
-                        <!-- Step 4 -->
-                        <button id="collab-btn-4" onclick="collabStep4_pullB()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
-                            <span class="text-pink-400 font-mono text-xs font-bold mb-1 group-hover:underline">4. [B] git pull</span>
-                            <span class="text-xs text-gray-300">B ดึงงานล่าสุดของ A ลงมา sync ให้ตรงกัน</span>
-                        </button>
-
-                        <!-- Step 5 -->
-                        <button id="collab-btn-5" onclick="collabStep5_commitPushB()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
-                            <span class="text-pink-400 font-mono text-xs font-bold mb-1 group-hover:underline">5. [B] commit + push</span>
-                            <span class="text-xs text-gray-300">ถึงตา B บ้าง แก้โค้ด commit แล้ว push ขึ้น GitHub</span>
-                        </button>
-
-                        <!-- Step 6 -->
-                        <button id="collab-btn-6" onclick="collabStep6_pullA()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
-                            <span class="text-sky-400 font-mono text-xs font-bold mb-1 group-hover:underline">6. [A] git pull</span>
-                            <span class="text-xs text-gray-300">A ดึงงานของ B ลงมา — ทั้งทีม sync ตรงกันครบ 🎉</span>
-                        </button>
+                        <!-- User B panel -->
+                        <div class="p-3 bg-gray-950 border border-pink-500/30 rounded-xl flex flex-col gap-2">
+                            <div class="flex items-center justify-between mb-1">
+                                <div class="flex items-center gap-2 text-pink-400 font-semibold text-sm"><i class="fa-solid fa-user-ninja"></i> User B</div>
+                                <span id="collab-status-b" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-gray-800 text-gray-500 border border-gray-700"></span>
+                            </div>
+                            <button id="collab-b-clone" onclick="collabClone()"><span><i class="fa-solid fa-download mr-1"></i> git clone</span></button>
+                            <button id="collab-b-commit" onclick="collabCommit('B')"><span><i class="fa-solid fa-pen-to-square mr-1"></i> แก้โค้ด + commit</span></button>
+                            <button id="collab-b-push" onclick="collabPush('B')"><span><i class="fa-solid fa-arrow-up mr-1"></i> git push</span><span id="collab-b-push-badge" class="text-[10px]"></span></button>
+                            <button id="collab-b-pull" onclick="collabPull('B')"><span><i class="fa-solid fa-arrow-down mr-1"></i> git pull</span><span id="collab-b-pull-badge" class="text-[10px]"></span></button>
+                        </div>
                     </div>
 
                     <!-- Terminal Output -->
@@ -343,7 +333,7 @@
                             <span class="text-[10px]">bash / zsh</span>
                         </div>
                         <div id="collab-terminal" class="flex-grow overflow-y-auto mt-2 space-y-1">
-                            > กดปุ่ม "1. [A] git init + push" เพื่อเริ่มจำลองการทำงานร่วมกัน...
+                            > ลองกด commit ที่ฝั่ง User A แล้ว push ดูก่อน จากนั้นให้ B clone...
                         </div>
                     </div>
                 </div>
