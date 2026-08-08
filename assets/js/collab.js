@@ -119,6 +119,12 @@ function setCollabExplanation(html) {
     document.getElementById('collab-explanation').innerHTML = html;
 }
 
+// Reuse the flying-card animation from basic.js.
+// Call AFTER renderCollab() so both source & destination cards are in the DOM.
+function collabFly(sourceId, destId, count) {
+    animateTransfer(captureCardRects(sourceId), destId, count);
+}
+
 function collabStep1_initPushA() {
     const c1 = makeCommit('Initial commit: setup project');
     stateCollab.localA = [c1];
@@ -135,11 +141,13 @@ function collabStep1_initPushA() {
     `);
     collabAdvance(2);
     renderCollab();
+    collabFly('collab-local-a', 'collab-remote', 1); // push c1 up to GitHub
 }
 
 function collabStep2_cloneB() {
     stateCollab.cloned = true;
     stateCollab.localB = stateCollab.remote.map(c => ({ ...c }));
+    const gained = stateCollab.localB.length;
     stateCollab.step = 2;
     logCollab('B', 'git clone <url>', `ก๊อป Repo ทั้งหมดจาก GitHub ลงเครื่อง B (ได้ ${stateCollab.localB.length} commit)`);
     setCollabExplanation(`
@@ -150,6 +158,7 @@ function collabStep2_cloneB() {
     `);
     collabAdvance(3);
     renderCollab();
+    collabFly('collab-remote', 'collab-local-b', gained); // clone repo down to B
 }
 
 function collabStep3_commitPushA() {
@@ -167,10 +176,13 @@ function collabStep3_commitPushA() {
     `);
     collabAdvance(4);
     renderCollab();
+    collabFly('collab-local-a', 'collab-remote', 1); // push c2 up to GitHub
 }
 
 function collabStep4_pullB() {
+    const beforeB = stateCollab.localB.length;
     stateCollab.localB = stateCollab.remote.map(c => ({ ...c }));
+    const gained = stateCollab.localB.length - beforeB;
     stateCollab.step = 4;
     logCollab('B', 'git pull', 'ดึงงานล่าสุดจาก GitHub — B ได้ commit ของ A ครบแล้ว');
     setCollabExplanation(`
@@ -181,6 +193,7 @@ function collabStep4_pullB() {
     `);
     collabAdvance(5);
     renderCollab();
+    collabFly('collab-remote', 'collab-local-b', gained); // pull A's work down to B
 }
 
 function collabStep5_commitPushB() {
@@ -198,10 +211,13 @@ function collabStep5_commitPushB() {
     `);
     collabAdvance(6);
     renderCollab();
+    collabFly('collab-local-b', 'collab-remote', 1); // push c3 up to GitHub
 }
 
 function collabStep6_pullA() {
+    const beforeA = stateCollab.localA.length;
     stateCollab.localA = stateCollab.remote.map(c => ({ ...c }));
+    const gained = stateCollab.localA.length - beforeA;
     stateCollab.step = 6;
     logCollab('A', 'git pull', 'A ดึงงานของ B ลงมา — ทั้งทีม sync ตรงกันครบทุกเครื่องแล้ว 🎉');
     setCollabExplanation(`
@@ -212,6 +228,7 @@ function collabStep6_pullA() {
     `);
     collabAdvance(-1); // no next step
     renderCollab();
+    collabFly('collab-remote', 'collab-local-a', gained); // pull B's work down to A
 }
 
 function resetCollab() {
