@@ -84,9 +84,13 @@
                         <i class="fa-solid fa-cubes"></i>
                         <span>1. Basic Flow (Push/Commit)</span>
                     </button>
+                    <button id="nav-collab" onclick="switchTab('collab')" class="flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-gray-700/50">
+                        <i class="fa-solid fa-users"></i>
+                        <span>2. Collaboration (Clone/Push/Pull)</span>
+                    </button>
                     <button id="nav-flow" onclick="switchTab('flow')" class="flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-gray-700/50">
                         <i class="fa-solid fa-code-branch"></i>
-                        <span>2. Git Flow (Branch & Merge)</span>
+                        <span>3. Git Flow (Branch & Merge)</span>
                     </button>
                 </nav>
             </div>
@@ -250,7 +254,155 @@
             </div>
         </section>
 
-        <!-- PAGE 2: GIT FLOW & BRANCHING -->
+        <!-- PAGE 2: COLLABORATION (USER A <-> USER B) -->
+        <section id="page-collab" class="hidden flex flex-col gap-6">
+            <!-- Intro Banner -->
+            <div class="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-users text-emerald-400"></i>
+                        จำลองการทำงานร่วมกัน 2 คน ผ่าน GitHub (Clone / Push / Pull)
+                    </h1>
+                    <p class="text-gray-400 text-sm mt-1">
+                        เห็นภาพว่าเวลาทำงานจริง <span class="text-sky-400 font-semibold">User A</span> และ <span class="text-pink-400 font-semibold">User B</span> ต่างมี Repo ในเครื่องตัวเอง แล้ว <span class="text-purple-400 font-semibold">GitHub (Remote)</span> เป็นตัวกลางในการแลกเปลี่ยนโค้ดกัน
+                    </p>
+                </div>
+                <button onclick="resetCollab()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-lg border border-gray-700 text-sm flex items-center gap-2 transition">
+                    <i class="fa-solid fa-rotate-right"></i> รีเซ็ตจำลองใหม่
+                </button>
+            </div>
+
+            <!-- Visual Area: 3 Columns -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+                <!-- User A -->
+                <div class="bg-gray-900/80 border-2 border-sky-500/30 rounded-2xl p-4 flex flex-col h-80 relative overflow-hidden shadow-lg backdrop-blur-sm">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-user-astronaut text-sky-400"></i>
+                            <h3 class="font-semibold text-gray-200">User A <span class="text-xs text-gray-500 font-normal">(Local Repo)</span></h3>
+                        </div>
+                        <span id="collab-count-a" class="bg-sky-500/10 text-sky-400 text-xs px-2.5 py-0.5 rounded-full font-mono border border-sky-500/20">0</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">เครื่องของ A — เป็นคนสร้างโปรเจกต์และ push ขึ้น GitHub ครั้งแรก <i class="fa-solid fa-arrow-right text-purple-400 mx-0.5"></i> ส่งเข้ากลาง</p>
+                    <div id="collab-local-a" class="flex-grow flex flex-col gap-2 overflow-y-auto pr-1">
+                        <!-- Commit cards -->
+                    </div>
+                </div>
+
+                <!-- GitHub Remote (Center) -->
+                <div class="bg-gray-900/80 border-2 border-purple-500/40 rounded-2xl p-4 flex flex-col h-80 relative overflow-hidden shadow-lg backdrop-blur-sm ring-1 ring-purple-500/10">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-brands fa-github text-purple-400 text-lg"></i>
+                            <h3 class="font-semibold text-gray-200">GitHub (Remote)</h3>
+                        </div>
+                        <span id="collab-count-remote" class="bg-purple-500/10 text-purple-400 text-xs px-2.5 py-0.5 rounded-full font-mono border border-purple-500/20">0</span>
+                    </div>
+                    <p id="collab-remote-status" class="text-xs text-amber-400/80 mb-3">⚠️ ยังไม่มี Repo บน GitHub — รอ User A สร้างและ push</p>
+                    <div id="collab-remote" class="flex-grow flex flex-col gap-2 overflow-y-auto pr-1">
+                        <!-- Commit cards -->
+                    </div>
+                </div>
+
+                <!-- User B -->
+                <div class="bg-gray-900/80 border-2 border-pink-500/30 rounded-2xl p-4 flex flex-col h-80 relative overflow-hidden shadow-lg backdrop-blur-sm">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-3 mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-user-ninja text-pink-400"></i>
+                            <h3 class="font-semibold text-gray-200">User B <span class="text-xs text-gray-500 font-normal">(Local Repo)</span></h3>
+                        </div>
+                        <span id="collab-count-b" class="bg-pink-500/10 text-pink-400 text-xs px-2.5 py-0.5 rounded-full font-mono border border-pink-500/20">0</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">เครื่องของ B — เข้าร่วมทีหลังด้วยการ clone <i class="fa-solid fa-arrow-left text-purple-400 mx-0.5"></i> ดึงจากกลาง</p>
+                    <div id="collab-local-b" class="flex-grow flex flex-col gap-2 overflow-y-auto pr-1">
+                        <!-- Commit cards -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls & Explanation -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Step Controls -->
+                <div class="lg:col-span-2 bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col gap-4 shadow-xl">
+                    <h2 class="text-lg font-semibold text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-people-arrows text-emerald-400"></i>
+                        ขั้นตอนการทำงานร่วมกัน (กดตามลำดับ 1 → 6)
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Step 1 -->
+                        <button id="collab-btn-1" onclick="collabStep1_initPushA()" class="flex flex-col items-start p-3 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 rounded-xl text-left transition group">
+                            <span class="text-sky-400 font-mono text-xs font-bold mb-1 group-hover:underline">1. [A] git init + push</span>
+                            <span class="text-xs text-gray-300">A สร้างโปรเจกต์, commit แรก แล้ว push ขึ้น GitHub</span>
+                        </button>
+
+                        <!-- Step 2 -->
+                        <button id="collab-btn-2" onclick="collabStep2_cloneB()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
+                            <span class="text-pink-400 font-mono text-xs font-bold mb-1 group-hover:underline">2. [B] git clone</span>
+                            <span class="text-xs text-gray-300">B ดึงโปรเจกต์จาก GitHub มาลงเครื่องครั้งแรก</span>
+                        </button>
+
+                        <!-- Step 3 -->
+                        <button id="collab-btn-3" onclick="collabStep3_commitPushA()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
+                            <span class="text-sky-400 font-mono text-xs font-bold mb-1 group-hover:underline">3. [A] commit + push</span>
+                            <span class="text-xs text-gray-300">A แก้โค้ดเพิ่ม commit ใหม่ แล้ว push ขึ้น GitHub</span>
+                        </button>
+
+                        <!-- Step 4 -->
+                        <button id="collab-btn-4" onclick="collabStep4_pullB()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
+                            <span class="text-pink-400 font-mono text-xs font-bold mb-1 group-hover:underline">4. [B] git pull</span>
+                            <span class="text-xs text-gray-300">B ดึงงานล่าสุดของ A ลงมา sync ให้ตรงกัน</span>
+                        </button>
+
+                        <!-- Step 5 -->
+                        <button id="collab-btn-5" onclick="collabStep5_commitPushB()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
+                            <span class="text-pink-400 font-mono text-xs font-bold mb-1 group-hover:underline">5. [B] commit + push</span>
+                            <span class="text-xs text-gray-300">ถึงตา B บ้าง แก้โค้ด commit แล้ว push ขึ้น GitHub</span>
+                        </button>
+
+                        <!-- Step 6 -->
+                        <button id="collab-btn-6" onclick="collabStep6_pullA()" class="flex flex-col items-start p-3 bg-gray-800 border border-gray-700 rounded-xl text-left transition group opacity-50 cursor-not-allowed" disabled>
+                            <span class="text-sky-400 font-mono text-xs font-bold mb-1 group-hover:underline">6. [A] git pull</span>
+                            <span class="text-xs text-gray-300">A ดึงงานของ B ลงมา — ทั้งทีม sync ตรงกันครบ 🎉</span>
+                        </button>
+                    </div>
+
+                    <!-- Terminal Output -->
+                    <div class="bg-gray-950 p-4 rounded-xl border border-gray-800 font-mono text-xs text-gray-300 h-32 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-gray-800 pb-2 text-gray-500">
+                            <span class="flex items-center gap-2"><i class="fa-solid fa-terminal"></i> Terminal (ทั้ง 2 เครื่อง)</span>
+                            <span class="text-[10px]">bash / zsh</span>
+                        </div>
+                        <div id="collab-terminal" class="flex-grow overflow-y-auto mt-2 space-y-1">
+                            > กดปุ่ม "1. [A] git init + push" เพื่อเริ่มจำลองการทำงานร่วมกัน...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explanation Panel -->
+                <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-md font-semibold text-gray-200 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-question text-emerald-400"></i>
+                            คำอธิบายขั้นตอน
+                        </h3>
+                        <div id="collab-explanation" class="text-xs text-gray-300 space-y-2 leading-relaxed">
+                            <p class="p-3 bg-gray-950 rounded-xl border border-gray-800">
+                                📌 <strong class="text-white">แนวคิดหลัก:</strong> ทุกคนมี Repo ของตัวเองในเครื่อง (Local) ส่วน <span class="text-purple-400">GitHub</span> เป็นตัวกลาง
+                                <br>• <code class="text-purple-300">push</code> = ส่งงานขึ้นกลาง
+                                <br>• <code class="text-purple-300">pull</code> = ดึงงานล่าสุดจากกลางลงมา
+                                <br>• <code class="text-purple-300">clone</code> = ก๊อป Repo ครั้งแรก
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-[11px] text-gray-500 border-t border-gray-800 pt-3">
+                        💡 กฎง่ายๆ: ก่อนเริ่มงานทุกวัน <code class="text-emerald-400">git pull</code> ก่อนเสมอ เพื่อดึงงานเพื่อนร่วมทีมลงมาให้ล่าสุด
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 3: GIT FLOW & BRANCHING -->
         <section id="page-flow" class="hidden flex flex-col gap-6">
             <!-- Intro Banner -->
             <div class="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -399,23 +551,25 @@
         // TAB SWITCHING LOGIC
         // ==========================================
         function switchTab(tab) {
-            const pageBasic = document.getElementById('page-basic');
-            const pageFlow = document.getElementById('page-flow');
-            const navBasic = document.getElementById('nav-basic');
-            const navFlow = document.getElementById('nav-flow');
+            const inactiveClass = "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-gray-700/50";
 
-            if (tab === 'basic') {
-                pageBasic.classList.remove('hidden');
-                pageFlow.classList.add('hidden');
-                navBasic.className = "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-orange-600 text-white shadow-lg shadow-orange-600/30";
-                navFlow.className = "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-gray-700/50";
-            } else {
-                pageBasic.classList.add('hidden');
-                pageFlow.classList.remove('hidden');
-                navFlow.className = "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-blue-600 text-white shadow-lg shadow-blue-600/30";
-                navBasic.className = "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 text-gray-400 hover:text-gray-200 hover:bg-gray-700/50";
-                renderGitFlowGraph(); // Refresh SVG canvas on tab switch
-            }
+            // Config for each tab: page section, nav button, active button color
+            const tabs = {
+                basic:  { page: 'page-basic',  nav: 'nav-basic',  active: "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-orange-600 text-white shadow-lg shadow-orange-600/30" },
+                collab: { page: 'page-collab', nav: 'nav-collab', active: "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-emerald-600 text-white shadow-lg shadow-emerald-600/30" },
+                flow:   { page: 'page-flow',   nav: 'nav-flow',   active: "flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-blue-600 text-white shadow-lg shadow-blue-600/30" }
+            };
+
+            Object.keys(tabs).forEach(key => {
+                const cfg = tabs[key];
+                const isActive = key === tab;
+                document.getElementById(cfg.page).classList.toggle('hidden', !isActive);
+                document.getElementById(cfg.nav).className = isActive ? cfg.active : inactiveClass;
+            });
+
+            // Refresh dynamic canvases on switch
+            if (tab === 'collab') renderCollab();
+            if (tab === 'flow') renderGitFlowGraph();
         }
 
         // ==========================================
@@ -597,7 +751,242 @@
         }
 
         // ==========================================
-        // PAGE 2: GIT FLOW & BRANCHING GRAPH LOGIC
+        // PAGE 2: COLLABORATION (USER A <-> USER B)
+        // ==========================================
+        let stateCollab = {
+            localA: [],   // commits on User A's machine
+            localB: [],   // commits on User B's machine
+            remote: [],   // commits on GitHub
+            step: 0,
+            cloned: false,
+            commitCounter: 1
+        };
+
+        function makeCommit(msg) {
+            const hash = Math.random().toString(36).substring(2, 7);
+            const c = { hash, msg };
+            stateCollab.commitCounter++;
+            return c;
+        }
+
+        function logCollab(user, cmd, desc) {
+            const term = document.getElementById('collab-terminal');
+            const time = new Date().toLocaleTimeString('th-TH', { hour12: false });
+            const userColor = user === 'A' ? 'text-sky-400' : 'text-pink-400';
+            term.innerHTML += `<div class="mt-1">
+                <span class="text-gray-500">[${time}]</span>
+                <span class="${userColor} font-bold">[User ${user}]</span>
+                <span class="text-amber-300">$ ${cmd}</span>
+                <div class="text-gray-400 text-[11px] pl-3">${desc}</div>
+            </div>`;
+            term.scrollTop = term.scrollHeight;
+        }
+
+        function commitCardHTML(c, colorSet) {
+            return `
+                <div class="file-card ${colorSet.bg} border ${colorSet.border} p-2.5 rounded-xl flex flex-col gap-1 text-xs ${colorSet.text} font-mono node-pop">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold ${colorSet.accent}"><i class="fa-solid fa-hashtag"></i> ${c.hash}</span>
+                    </div>
+                    <div class="text-gray-300 text-[11px] truncate">"${c.msg}"</div>
+                </div>
+            `;
+        }
+
+        function renderCollab() {
+            const elA = document.getElementById('collab-local-a');
+            const elB = document.getElementById('collab-local-b');
+            const elR = document.getElementById('collab-remote');
+            if (!elA || !elB || !elR) return;
+
+            const emptyMsg = (txt) => `<div class="text-xs text-gray-600 text-center py-8 border border-dashed border-gray-800 rounded-xl">${txt}</div>`;
+
+            // User A
+            elA.innerHTML = stateCollab.localA.length === 0 ? emptyMsg('ยังไม่มีโปรเจกต์') : '';
+            stateCollab.localA.forEach(c => elA.innerHTML += commitCardHTML(c, {
+                bg: 'bg-sky-500/10', border: 'border-sky-500/30', text: 'text-sky-200', accent: 'text-sky-400'
+            }));
+
+            // Remote
+            if (!stateCollab.remote.length && stateCollab.step === 0) {
+                elR.innerHTML = emptyMsg('ยังไม่มี Repo บน GitHub');
+            } else {
+                elR.innerHTML = stateCollab.remote.length === 0 ? emptyMsg('Repo ว่าง') : '';
+                stateCollab.remote.forEach(c => elR.innerHTML += commitCardHTML(c, {
+                    bg: 'bg-purple-500/10', border: 'border-purple-500/30', text: 'text-purple-200', accent: 'text-purple-400'
+                }));
+            }
+
+            // User B
+            if (!stateCollab.cloned) {
+                elB.innerHTML = emptyMsg('ยังไม่ได้ clone');
+            } else {
+                elB.innerHTML = stateCollab.localB.length === 0 ? emptyMsg('Repo ว่าง') : '';
+                stateCollab.localB.forEach(c => elB.innerHTML += commitCardHTML(c, {
+                    bg: 'bg-pink-500/10', border: 'border-pink-500/30', text: 'text-pink-200', accent: 'text-pink-400'
+                }));
+            }
+
+            // Remote status line
+            const remoteStatus = document.getElementById('collab-remote-status');
+            if (stateCollab.remote.length === 0) {
+                remoteStatus.className = 'text-xs text-amber-400/80 mb-3';
+                remoteStatus.innerHTML = '⚠️ ยังไม่มี Repo บน GitHub — รอ User A สร้างและ push';
+            } else {
+                remoteStatus.className = 'text-xs text-emerald-400/80 mb-3';
+                remoteStatus.innerHTML = '✅ Repo กลางพร้อมใช้งาน — เป็นแหล่งความจริงกลาง (Single Source of Truth)';
+            }
+
+            // Counts
+            document.getElementById('collab-count-a').innerText = stateCollab.localA.length;
+            document.getElementById('collab-count-b').innerText = stateCollab.localB.length;
+            document.getElementById('collab-count-remote').innerText = stateCollab.remote.length;
+        }
+
+        // Which user owns each step (A = sky, B = pink)
+        const collabStepOwner = { 1: 'sky', 2: 'pink', 3: 'sky', 4: 'pink', 5: 'pink', 6: 'sky' };
+        const collabBtnBase = 'flex flex-col items-start p-3 rounded-xl text-left transition group';
+        const collabActiveClass = {
+            sky:  `${collabBtnBase} bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30`,
+            pink: `${collabBtnBase} bg-pink-500/10 hover:bg-pink-500/20 border border-pink-500/30`
+        };
+        const collabDisabledClass = `${collabBtnBase} bg-gray-800 border border-gray-700 opacity-50 cursor-not-allowed`;
+
+        // Enable only the next step button; disable all others
+        function collabAdvance(nextStepNum) {
+            for (let i = 1; i <= 6; i++) {
+                const btn = document.getElementById(`collab-btn-${i}`);
+                if (!btn) continue;
+                if (i === nextStepNum) {
+                    btn.disabled = false;
+                    btn.className = collabActiveClass[collabStepOwner[i]];
+                } else {
+                    btn.disabled = true;
+                    btn.className = collabDisabledClass;
+                }
+            }
+        }
+
+        function setCollabExplanation(html) {
+            document.getElementById('collab-explanation').innerHTML = html;
+        }
+
+        function collabStep1_initPushA() {
+            const c1 = makeCommit('Initial commit: setup project');
+            stateCollab.localA = [c1];
+            stateCollab.remote = [ { ...c1 } ];
+            stateCollab.step = 1;
+            logCollab('A', 'git init', 'สร้าง Local Repository บนเครื่องของ A');
+            logCollab('A', 'git commit -m "Initial commit"', `บันทึก commit แรก [${c1.hash}]`);
+            logCollab('A', 'git remote add origin <url> && git push -u origin main', 'สร้าง Repo บน GitHub แล้วอัปโหลด commit ขึ้นไป');
+            setCollabExplanation(`
+                <div class="p-3 bg-sky-500/10 border border-sky-500/30 rounded-xl space-y-1">
+                    <div class="font-bold text-sky-400 font-mono text-xs">User A: init + push</div>
+                    <p>A เริ่มโปรเจกต์ในเครื่องตัวเอง สร้าง commit แรก แล้ว <code class="text-purple-300">push</code> ขึ้น GitHub เพื่อให้มี "แหล่งกลาง" ที่ทีมแชร์กันได้</p>
+                </div>
+            `);
+            collabAdvance(2);
+            renderCollab();
+        }
+
+        function collabStep2_cloneB() {
+            stateCollab.cloned = true;
+            stateCollab.localB = stateCollab.remote.map(c => ({ ...c }));
+            stateCollab.step = 2;
+            logCollab('B', 'git clone <url>', `ก๊อป Repo ทั้งหมดจาก GitHub ลงเครื่อง B (ได้ ${stateCollab.localB.length} commit)`);
+            setCollabExplanation(`
+                <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl space-y-1">
+                    <div class="font-bold text-pink-400 font-mono text-xs">User B: clone</div>
+                    <p>B เข้าร่วมทีม ใช้ <code class="text-purple-300">git clone</code> ดึงทั้ง Repo จาก GitHub มาลงเครื่องครั้งแรก ตอนนี้ A และ B มีโค้ดชุดเดียวกันแล้ว</p>
+                </div>
+            `);
+            collabAdvance(3);
+            renderCollab();
+        }
+
+        function collabStep3_commitPushA() {
+            const c2 = makeCommit('Add login feature');
+            stateCollab.localA.push(c2);
+            stateCollab.remote.push({ ...c2 });
+            stateCollab.step = 3;
+            logCollab('A', 'git commit -m "Add login feature"', `A แก้โค้ดและสร้าง commit ใหม่ [${c2.hash}]`);
+            logCollab('A', 'git push', 'อัปโหลด commit ใหม่ขึ้น GitHub');
+            setCollabExplanation(`
+                <div class="p-3 bg-sky-500/10 border border-sky-500/30 rounded-xl space-y-1">
+                    <div class="font-bold text-sky-400 font-mono text-xs">User A: commit + push</div>
+                    <p>A ทำงานต่อ แล้ว push ขึ้นกลาง สังเกตว่า <span class="text-pink-400">B ยังไม่เห็นงานนี้</span> จนกว่าจะ pull</p>
+                </div>
+            `);
+            collabAdvance(4);
+            renderCollab();
+        }
+
+        function collabStep4_pullB() {
+            stateCollab.localB = stateCollab.remote.map(c => ({ ...c }));
+            stateCollab.step = 4;
+            logCollab('B', 'git pull', 'ดึงงานล่าสุดจาก GitHub — B ได้ commit ของ A ครบแล้ว');
+            setCollabExplanation(`
+                <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl space-y-1">
+                    <div class="font-bold text-pink-400 font-mono text-xs">User B: pull</div>
+                    <p>B ใช้ <code class="text-purple-300">git pull</code> ดึงงานของ A ลงมา ตอนนี้ B sync ตรงกับ GitHub แล้ว</p>
+                </div>
+            `);
+            collabAdvance(5);
+            renderCollab();
+        }
+
+        function collabStep5_commitPushB() {
+            const c3 = makeCommit('Add profile page');
+            stateCollab.localB.push(c3);
+            stateCollab.remote.push({ ...c3 });
+            stateCollab.step = 5;
+            logCollab('B', 'git commit -m "Add profile page"', `B แก้โค้ดและสร้าง commit ใหม่ [${c3.hash}]`);
+            logCollab('B', 'git push', 'อัปโหลดงานของ B ขึ้น GitHub');
+            setCollabExplanation(`
+                <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-xl space-y-1">
+                    <div class="font-bold text-pink-400 font-mono text-xs">User B: commit + push</div>
+                    <p>ถึงตา B ทำงานบ้าง แล้ว push ขึ้นกลาง ตอนนี้ <span class="text-sky-400">A ยังไม่เห็นงานของ B</span> จนกว่าจะ pull</p>
+                </div>
+            `);
+            collabAdvance(6);
+            renderCollab();
+        }
+
+        function collabStep6_pullA() {
+            stateCollab.localA = stateCollab.remote.map(c => ({ ...c }));
+            stateCollab.step = 6;
+            logCollab('A', 'git pull', 'A ดึงงานของ B ลงมา — ทั้งทีม sync ตรงกันครบทุกเครื่องแล้ว 🎉');
+            setCollabExplanation(`
+                <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-1">
+                    <div class="font-bold text-emerald-400 font-mono text-xs">🎉 ทั้งทีม sync ตรงกัน!</div>
+                    <p>ตอนนี้ A, B และ GitHub มี commit ครบชุดเดียวกัน นี่คือวงจรการทำงานร่วมกันพื้นฐาน: <strong>pull ก่อนเริ่ม → commit → push → เพื่อน pull</strong> วนไปเรื่อยๆ</p>
+                </div>
+            `);
+            collabAdvance(-1); // no next step
+            renderCollab();
+        }
+
+        function resetCollab() {
+            stateCollab = {
+                localA: [], localB: [], remote: [],
+                step: 0, cloned: false, commitCounter: 1
+            };
+            const term = document.getElementById('collab-terminal');
+            term.innerHTML = '> รีเซ็ตสำเร็จ กดปุ่ม "1. [A] git init + push" เพื่อเริ่มใหม่...';
+            setCollabExplanation(`
+                <p class="p-3 bg-gray-950 rounded-xl border border-gray-800">
+                    📌 <strong class="text-white">แนวคิดหลัก:</strong> ทุกคนมี Repo ของตัวเองในเครื่อง (Local) ส่วน <span class="text-purple-400">GitHub</span> เป็นตัวกลาง
+                    <br>• <code class="text-purple-300">push</code> = ส่งงานขึ้นกลาง
+                    <br>• <code class="text-purple-300">pull</code> = ดึงงานล่าสุดจากกลางลงมา
+                    <br>• <code class="text-purple-300">clone</code> = ก๊อป Repo ครั้งแรก
+                </p>
+            `);
+            collabAdvance(1);
+            renderCollab();
+        }
+
+        // ==========================================
+        // PAGE 3: GIT FLOW & BRANCHING GRAPH LOGIC
         // ==========================================
         let gitFlowStep = 0;
 
@@ -805,6 +1194,7 @@
         // Initialize App on DOM Ready
         window.onload = function() {
             updateBasicUI();
+            renderCollab();
             renderGitFlowGraph();
         };
 
