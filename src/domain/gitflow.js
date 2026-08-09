@@ -24,6 +24,8 @@ const BASE_BRANCHES = [
     { name: 'develop', y: 110, color: '#3B82F6', tw: 'blue' }
 ];
 
+const FLOW_X_STEP = 120;
+
 export function createFlowState() {
     return {
         current: 'develop',
@@ -72,7 +74,7 @@ function commit(state) {
     return {
         ...state,
         counter: state.counter + 1,
-        x: state.x + 90,
+        x: state.x + FLOW_X_STEP,
         nodes: [...state.nodes, node],
         branches: state.branches.map(item => item.name === branch.name ? { ...item, tip: id } : item)
     };
@@ -96,7 +98,7 @@ function merge(state, sourceName) {
     return {
         ...state,
         counter: state.counter + 1,
-        x: state.x + 90,
+        x: state.x + FLOW_X_STEP,
         nodes: [...state.nodes, node],
         branches: state.branches.map(item => item.name === target.name ? { ...item, tip: id } : item)
     };
