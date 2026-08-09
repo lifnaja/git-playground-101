@@ -5,6 +5,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function FlowEdge({ edge, animate }) {
     const isMerge = edge.type === 'merge';
+    const markerId = `flow-arrow-${edge.color.replace('#', '')}`;
     return <path
         key={edge.id}
         className={`flow-edge flow-edge-${edge.type}${animate ? ' flow-edge-new' : ''}`}
@@ -14,7 +15,7 @@ function FlowEdge({ edge, animate }) {
             stroke: edge.color,
             strokeDasharray: isMerge ? '0.04 0.03' : '1 1'
         }}
-        markerEnd="url(#flow-arrow)"
+        markerEnd={`url(#${markerId})`}
     />;
 }
 
@@ -37,7 +38,7 @@ function GitFlowGraph({ state, layout }) {
         <div ref={scrollRef} className="flow-graph-scroll" aria-label="Git Flow graph">
             <div className="flow-graph-canvas" style={{ width: layout.width, height: layout.height }}>
                 <svg className="flow-graph-svg" width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`} preserveAspectRatio="none" aria-label="Git branch graph">
-                    <defs><marker id="flow-arrow" markerWidth="8" markerHeight="8" refX="7" refY="0" orient="auto" markerUnits="strokeWidth"><path d="M0,-4 L8,0 L0,4" fill="none" stroke="context-stroke" strokeWidth="1.5" /></marker></defs>
+                    <defs>{[...new Set(layout.edges.map(edge => edge.color))].map(color => <marker key={color} id={`flow-arrow-${color.replace('#', '')}`} viewBox="0 -4 8 8" markerWidth="8" markerHeight="8" refX="7" refY="0" orient="auto" markerUnits="strokeWidth"><path d="M0,-4 L8,0 L0,4" fill="none" stroke={color} strokeWidth="1.5" /></marker>)}</defs>
                     <g className="flow-lanes">{layout.lanes.map(lane => <line key={lane.name} x1="0" y1={lane.y} x2={layout.width} y2={lane.y} stroke={lane.color} className="flow-lane" />)}</g>
                     <g className="flow-edges">{layout.edges.map(edge => <FlowEdge key={edge.id} edge={edge} animate={!isInitial && !seenRef.current.edges.has(edge.id)} />)}</g>
                 </svg>
