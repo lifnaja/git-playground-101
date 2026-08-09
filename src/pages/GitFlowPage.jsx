@@ -95,4 +95,4 @@ export default function GitFlowPage({ active }) {
     </section>;
 }
 
-const FLOW_STORY_LENGTH = 13;
+const FLOW_STORY_LENGTH = FLOW_STORY.length;

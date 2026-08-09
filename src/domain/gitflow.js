@@ -8,6 +8,8 @@ export const FLOW_STORY = [
     ['git commit -m "add login form"', 'commit ฟอร์ม login', { type: 'COMMIT' }],
     ['git checkout -b feature/profile develop', 'สร้าง feature/profile จาก develop เพื่อทำงานขนานกัน', { type: 'NEW_FEATURE', branch: 'develop' }],
     ['git commit -m "add profile page"', 'commit หน้า profile', { type: 'COMMIT' }],
+    ['git commit -m "add profile settings"', 'commit การตั้งค่า profile', { type: 'COMMIT' }],
+    ['git commit -m "test profile flow"', 'commit การทดสอบ profile flow', { type: 'COMMIT' }],
     ['git checkout feature/login', 'กลับไปทำงานต่อบน feature/login', { type: 'CHECKOUT', branch: 'feature/login' }],
     ['git commit -m "validate password"', 'commit การตรวจรหัสผ่าน', { type: 'COMMIT' }],
     ['git checkout develop', 'กลับมาที่ develop เพื่อเตรียม merge', { type: 'CHECKOUT', branch: 'develop' }],
@@ -53,6 +55,7 @@ function newFeature(state) {
     return {
         ...state,
         current: feature.name,
+        x: feature.name === 'feature/profile' ? state.x - FLOW_X_STEP : state.x,
         featureCount: state.featureCount + 1,
         branches: [...state.branches, { ...feature, tip: source.tip }]
     };
