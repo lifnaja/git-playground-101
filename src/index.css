@@ -91,14 +91,13 @@
 .flow-edge-track-merge { stroke-width: 3.5; }
 .flow-edge { fill: none; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .flow-edge-merge { stroke-width: 3.5; }
-.flow-edge-new { animation: flowEdgeDraw 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.flow-edge-merge.flow-edge-new { animation: flowMergeIn 0.6s ease-out both; }
+.flow-edge-new { animation: flowEdgeFade 0.35s ease-out both; }
+.flow-edge-merge.flow-edge-new { animation: flowEdgeFade 0.45s ease-out both; }
 .flow-branch-rail { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 38px; justify-content: flex-start; padding: 24px 12px 0; background: rgba(17, 24, 39, 0.78); border-right: 1px solid rgba(75, 85, 99, 0.6); }
 .flow-branch-label { min-height: 34px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1.5px solid; border-radius: 10px; background: #111827; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .flow-branch-swatch { width: 9px; height: 9px; border-radius: 9999px; flex: none; }
 
-@keyframes flowEdgeDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes flowMergeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes flowEdgeFade { from { opacity: 0; } to { opacity: 1; } }
 
 @media (max-width: 768px) {
     .stage-panel { height: 470px; }

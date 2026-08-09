@@ -4,13 +4,13 @@ import { FLOW_STORY, createFlowState, flowCurrentStep, flowReducer, layoutFlowGr
 function FlowEdge({ edge, animate }) {
     const isMerge = edge.type === 'merge';
     const markerId = `flow-arrow-${edge.color.replace('#', '')}`;
-    const strokeDasharray = isMerge ? '0.04 0.03' : '1 1';
+    const strokeDasharray = isMerge ? '6 5' : 'none';
+    const trackDasharray = isMerge ? '6 5' : 'none';
     return <g className="flow-edge-group">
-        <path className={`flow-edge-track flow-edge-track-${edge.type}`} d={edge.d} pathLength="1" style={{ stroke: edge.color, strokeDasharray }} />
+        <path className={`flow-edge-track flow-edge-track-${edge.type}`} d={edge.d} style={{ stroke: edge.color, strokeDasharray: trackDasharray }} />
         <path
             className={`flow-edge flow-edge-${edge.type}${animate ? ' flow-edge-new' : ''}`}
             d={edge.d}
-            pathLength="1"
             style={{ stroke: edge.color, strokeDasharray }}
             markerEnd={`url(#${markerId})`}
         />
