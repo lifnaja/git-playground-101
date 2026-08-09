@@ -126,8 +126,7 @@ export function flowReducer(state, action) {
 
 function edgePath(parent, node) {
     if (parent.y === node.y) return `M ${parent.x} ${parent.y} H ${node.x}`;
-    const controlX = parent.x + Math.max(34, Math.abs(node.x - parent.x) * 0.45);
-    return `M ${parent.x} ${parent.y} C ${controlX} ${parent.y}, ${controlX} ${node.y}, ${node.x} ${node.y}`;
+    return `M ${parent.x} ${parent.y} L ${node.x} ${node.y}`;
 }
 
 export function layoutFlowGraph(state) {
