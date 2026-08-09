@@ -23,6 +23,7 @@ describe('git flow model', () => {
         expect(state.branches.find(branch => branch.name === 'main').tip).toBe('m10');
         expect(state.nodes.filter(node => node.branch === 'feature/profile')).toHaveLength(3);
         expect(state.nodes.find(node => node.id === 'c3').x).toBe(state.nodes.find(node => node.id === 'c4').x);
+        expect(state.nodes.find(node => node.id === 'c7').x).toBe(state.nodes.find(node => node.id === 'c5').x);
     });
 
     it('resets from any point', () => {

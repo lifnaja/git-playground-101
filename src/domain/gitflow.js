@@ -32,14 +32,17 @@ export function createFlowState() {
     return {
         current: 'develop',
         counter: 2,
-        x: 260,
         featureCount: 0,
         storyIndex: 0,
         nodes: [
             { id: 'c1', branch: 'main', x: 60, y: 40, color: '#10B981', label: 'c1', parent: null },
             { id: 'c2', branch: 'develop', x: 160, y: 110, color: '#3B82F6', label: 'c2', parent: 'c1' }
         ],
-        branches: BASE_BRANCHES.map(branch => ({ ...branch, tip: branch.name === 'main' ? 'c1' : 'c2' })),
+        branches: BASE_BRANCHES.map(branch => ({
+            ...branch,
+            tip: branch.name === 'main' ? 'c1' : 'c2',
+            nextX: branch.name === 'main' ? 180 : 260
+        })),
         lastStep: null
     };
 }
@@ -55,9 +58,8 @@ function newFeature(state) {
     return {
         ...state,
         current: feature.name,
-        x: feature.name === 'feature/profile' ? state.x - FLOW_X_STEP : state.x,
         featureCount: state.featureCount + 1,
-        branches: [...state.branches, { ...feature, tip: source.tip }]
+        branches: [...state.branches, { ...feature, tip: source.tip, nextX: source.nextX }]
     };
 }
 
@@ -65,10 +67,11 @@ function commit(state) {
     const branch = branchOf(state, state.current);
     if (!branch) return state;
     const id = `c${state.counter + 1}`;
+    const x = branch.nextX;
     const node = {
         id,
         branch: branch.name,
-        x: state.x,
+        x,
         y: branch.y,
         color: branch.color,
         label: id,
@@ -77,9 +80,8 @@ function commit(state) {
     return {
         ...state,
         counter: state.counter + 1,
-        x: state.x + FLOW_X_STEP,
         nodes: [...state.nodes, node],
-        branches: state.branches.map(item => item.name === branch.name ? { ...item, tip: id } : item)
+        branches: state.branches.map(item => item.name === branch.name ? { ...item, tip: id, nextX: x + FLOW_X_STEP } : item)
     };
 }
 
@@ -88,10 +90,11 @@ function merge(state, sourceName) {
     const source = branchOf(state, sourceName);
     if (!target || !source || target.name === source.name) return state;
     const id = `m${state.counter + 1}`;
+    const x = Math.max(...state.branches.map(item => item.nextX));
     const node = {
         id,
         branch: target.name,
-        x: state.x,
+        x,
         y: target.y,
         color: target.color,
         label: id,
@@ -101,9 +104,8 @@ function merge(state, sourceName) {
     return {
         ...state,
         counter: state.counter + 1,
-        x: state.x + FLOW_X_STEP,
         nodes: [...state.nodes, node],
-        branches: state.branches.map(item => item.name === target.name ? { ...item, tip: id } : item)
+        branches: state.branches.map(item => item.name === target.name ? { ...item, tip: id, nextX: x + FLOW_X_STEP } : item)
     };
 }
 
