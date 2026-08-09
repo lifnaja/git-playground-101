@@ -43,7 +43,7 @@ function Empty({ children }) {
 function FileCard({ file, tone, onClick }) {
     const colors = TONES[tone];
     return (
-        <button type="button" onClick={onClick} className={`file-card group ${colors.card} border p-2.5 rounded-xl flex items-center justify-between text-xs ${colors.text} font-mono node-pop cursor-pointer transition text-left`}>
+        <button type="button" onClick={onClick} className={`file-card group ${colors.card} border p-2.5 rounded-xl flex items-center justify-between text-xs ${colors.text} font-mono card-pop cursor-pointer transition text-left`}>
             <span className="flex items-center gap-2"><i className="fa-regular fa-file-code text-amber-400" />{file.name}</span>
             <span className={`text-[10px] ${colors.small} px-1.5 py-0.5 rounded`}>{file.status || 'Staged'}</span>
         </button>
@@ -53,7 +53,7 @@ function FileCard({ file, tone, onClick }) {
 function CommitCard({ commit, tone, icon }) {
     const colors = TONES[tone];
     return (
-        <div className={`file-card ${colors.card.split(' hover:')[0]} border p-2.5 rounded-xl flex flex-col gap-1 text-xs ${colors.text} font-mono node-pop`}>
+        <div className={`file-card ${colors.card.split(' hover:')[0]} border p-2.5 rounded-xl flex flex-col gap-1 text-xs ${colors.text} font-mono card-pop`}>
             <div className="flex items-center justify-between"><span className={`font-bold ${colors.icon}`}><i className={`fa-solid ${icon}`} /> {commit.hash}</span><span className="text-[10px] text-gray-400">{commit.files.length} ไฟล์</span></div>
             <div className="text-gray-300 text-[11px] truncate">&quot;{commit.msg}&quot;</div>
             <div className="flex flex-wrap gap-1 mt-0.5">{commit.files.map(file => <span key={file.name} className={`text-[9px] ${colors.small} px-1.5 py-0.5 rounded`}><i className="fa-regular fa-file-code" /> {file.name}</span>)}</div>
