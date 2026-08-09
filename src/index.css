@@ -21,6 +21,8 @@
     .control-card.disabled { @apply opacity-50; }
     .stage-panel { height: 430px; min-height: 0; }
     .stage-list { height: 290px; flex: none; }
+    .repo-column { height: 360px; }
+    .repo-list { height: 220px; flex: none; }
     .status-pill { @apply inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full border ml-2; }
     .status-pill.muted { @apply bg-gray-800 text-gray-500 border-gray-700; }
     .status-pill.success { @apply bg-emerald-500/10 text-emerald-400 border-emerald-500/30; }
@@ -88,6 +90,7 @@
 
 @media (max-width: 768px) {
     .stage-panel { height: 470px; }
+    .repo-column { height: 400px; }
     .flow-graph-layout { grid-template-columns: 1fr; }
     .flow-branch-rail { border-left: 0; border-top: 1px solid rgba(75, 85, 99, 0.6); flex-direction: row; flex-wrap: wrap; gap: 8px; padding: 12px; }
     .flow-branch-label { min-height: 30px; }

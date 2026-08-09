@@ -15,7 +15,7 @@ const COLUMN_TONES = {
 
 function CommitCard({ commit, tone }) {
     const colors = CARD_TONES[tone];
-    return <div className={`file-card ${colors.bg} border ${colors.border} p-2.5 rounded-xl flex flex-col gap-1 text-xs ${colors.text} font-mono node-pop`}>
+    return <div className={`file-card ${colors.bg} border ${colors.border} p-2.5 rounded-xl flex flex-col gap-1 text-xs ${colors.text} font-mono card-pop`}>
         <div className="flex items-center justify-between"><span className={`font-bold ${colors.accent}`}><i className="fa-solid fa-hashtag" /> {commit.hash}</span><span className="text-[9px] px-1.5 py-0.5 rounded bg-gray-800">by {commit.author}</span></div>
         <div className="text-gray-300 text-[11px] truncate">&quot;{commit.msg}&quot;</div>
     </div>;
@@ -27,9 +27,9 @@ function Empty({ children }) {
 
 function RepoColumn({ title, icon, accent, count, children }) {
     const tone = COLUMN_TONES[accent];
-    return <div className={`bg-gray-900/80 border-2 ${tone.border} rounded-2xl p-4 flex flex-col min-h-80 shadow-lg`}>
+    return <div className={`stage-panel repo-column bg-gray-900/80 border-2 ${tone.border} rounded-2xl p-4 flex flex-col relative overflow-hidden shadow-lg`}>
         <div className="flex items-center justify-between border-b border-gray-800 pb-3 mb-3"><div className="flex items-center gap-2"><i className={`fa-solid ${icon} ${tone.icon}`} /><h3 className="font-semibold text-gray-200">{title}</h3></div><span className={`${tone.badge} text-xs px-2.5 py-0.5 rounded-full font-mono`}>{count}</span></div>
-        <div className="flex-grow flex flex-col gap-2 overflow-y-auto">{children}</div>
+        <div className="repo-list flex flex-col gap-2 overflow-y-auto">{children}</div>
     </div>;
 }
 
