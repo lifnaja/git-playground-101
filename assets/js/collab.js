@@ -20,8 +20,9 @@ const COLLAB_MSGS = [
 function makeCommit(user) {
     const hash = Math.random().toString(36).substring(2, 7);
     const msg = COLLAB_MSGS[stateCollab.commitCounter % COLLAB_MSGS.length];
+    const seq = stateCollab.commitCounter; // global order across A & B
     stateCollab.commitCounter++;
-    return { hash, msg, author: user };
+    return { hash, msg, author: user, seq };
 }
 
 // Commits present in `src` but not in `dst` (compared by hash)
@@ -168,10 +169,67 @@ function renderCollab() {
     setCollabBtn('collab-b-commit', stateCollab.cloned, collabBtnActive('pink'));
     setCollabBtn('collab-b-push', stateCollab.cloned && aheadB > 0, collabBtnActive('purple'), 'collab-b-push-badge', aheadB > 0 ? `↑${aheadB}` : '');
     setCollabBtn('collab-b-pull', stateCollab.cloned && behindB > 0, collabBtnActive('emerald'), 'collab-b-pull-badge', behindB > 0 ? `↓${behindB}` : '');
+
+    renderCollabGraph();
 }
 
 function setCollabExplanation(html) {
-    document.getElementById('collab-explanation').innerHTML = html;
+    const el = document.getElementById('collab-explanation');
+    if (!el) return; // panel replaced by the git log graph — no-op
+    el.innerHTML = html;
+}
+
+// Live `git log --graph` with 3 lanes: User A / GitHub (origin) / User B.
+// Each row is one commit (newest on top); a filled dot means that repo has it.
+function renderCollabGraph() {
+    const el = document.getElementById('collab-git-log');
+    if (!el) return;
+
+    // Union of every commit across the three repos, deduped by hash
+    const byHash = new Map();
+    [...stateCollab.localA, ...stateCollab.remote, ...stateCollab.localB]
+        .forEach(c => { if (!byHash.has(c.hash)) byHash.set(c.hash, c); });
+    const commits = [...byHash.values()].sort((a, b) => b.seq - a.seq); // newest first
+
+    const has = (list, hash) => list.some(c => c.hash === hash);
+
+    // lane: colored full-height guideline + dot (filled if present, hollow if not)
+    const lane = (present, color) => `
+        <div class="relative w-5 self-stretch flex items-center justify-center shrink-0">
+            <div class="absolute inset-y-0 w-px bg-${color}-500/25"></div>
+            <div class="relative w-2.5 h-2.5 rounded-full ${present ? `bg-${color}-500 ring-2 ring-${color}-500/30` : 'bg-gray-800 ring-1 ring-gray-700'}"></div>
+        </div>`;
+
+    // Lane header
+    let html = `
+        <div class="flex items-center gap-2 text-[10px] font-mono text-gray-500 border-b border-gray-800 pb-1 mb-1 sticky top-0 bg-gray-950">
+            <div class="w-5 text-center text-sky-400 shrink-0">A</div>
+            <div class="w-5 text-center text-purple-400 shrink-0">o</div>
+            <div class="w-5 text-center text-pink-400 shrink-0">B</div>
+            <div class="flex-1">commit</div>
+        </div>`;
+
+    if (commits.length === 0) {
+        html += '<div class="text-gray-600 text-center py-6">ยังไม่มี commit — ให้ User A กด commit เพื่อเริ่ม</div>';
+        el.innerHTML = html;
+        return;
+    }
+
+    commits.forEach(c => {
+        const authorColor = c.author === 'A' ? 'text-sky-300' : 'text-pink-300';
+        html += `
+            <div class="flex items-stretch gap-2 min-h-[26px]">
+                ${lane(has(stateCollab.localA, c.hash), 'sky')}
+                ${lane(has(stateCollab.remote, c.hash), 'purple')}
+                ${lane(has(stateCollab.localB, c.hash), 'pink')}
+                <div class="flex-1 flex items-center gap-1.5 truncate">
+                    <span class="text-yellow-500">${c.hash}</span>
+                    <span class="text-gray-300 truncate">"${c.msg}"</span>
+                    <span class="text-[9px] ${authorColor} shrink-0">by ${c.author}</span>
+                </div>
+            </div>`;
+    });
+    el.innerHTML = html;
 }
 
 // Reuse the flying-card animation from basic.js.

@@ -287,16 +287,16 @@
             <!-- Controls & Explanation -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Step Controls -->
-                <div class="lg:col-span-2 bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col gap-4 shadow-xl">
+                <div class="lg:col-span-1 bg-gray-900 p-6 rounded-2xl border border-gray-800 flex flex-col gap-4 shadow-xl">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-200 flex items-center gap-2">
                             <i class="fa-solid fa-people-arrows text-emerald-400"></i>
-                            โหมด Sandbox — กดเล่นได้อิสระ
+                            โหมด Sandbox
                         </h2>
-                        <p class="text-xs text-gray-400 mt-1">แต่ละคนมีปุ่มของตัวเอง ปุ่มจะเปิดเมื่อ "ทำได้จริง" — <span class="text-purple-300">push</span> เมื่อมี commit ใหม่ในเครื่อง (↑), <span class="text-emerald-300">pull</span> เมื่อ GitHub มีของใหม่ (↓)</p>
+                        <p class="text-xs text-gray-400 mt-1">แต่ละคนมีปุ่มของตัวเอง — <span class="text-purple-300">push</span> เปิดเมื่อมี commit ใหม่ (↑), <span class="text-emerald-300">pull</span> เปิดเมื่อ GitHub มีของใหม่ (↓)</p>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 gap-3">
                         <!-- User A panel -->
                         <div class="p-3 bg-gray-950 border border-sky-500/30 rounded-xl flex flex-col gap-2">
                             <div class="flex items-center justify-between mb-1">
@@ -322,7 +322,7 @@
                     </div>
 
                     <!-- Terminal Output -->
-                    <div class="bg-gray-950 p-4 rounded-xl border border-gray-800 font-mono text-xs text-gray-300 h-32 flex flex-col justify-between">
+                    <div class="bg-gray-950 p-4 rounded-xl border border-gray-800 font-mono text-xs text-gray-300 h-24 flex flex-col justify-between">
                         <div class="flex items-center justify-between border-b border-gray-800 pb-2 text-gray-500">
                             <span class="flex items-center gap-2"><i class="fa-solid fa-terminal"></i> Terminal (ทั้ง 2 เครื่อง)</span>
                             <span class="text-[10px]">bash / zsh</span>
@@ -333,24 +333,26 @@
                     </div>
                 </div>
 
-                <!-- Explanation Panel -->
-                <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col justify-between">
-                    <div>
-                        <h3 class="text-md font-semibold text-gray-200 mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-circle-question text-emerald-400"></i>
-                            คำอธิบายขั้นตอน
+                <!-- Live git log --graph (3 lanes: A / origin / B) -->
+                <div class="lg:col-span-2 bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-md font-semibold text-gray-200 flex items-center gap-2">
+                            <i class="fa-solid fa-code-commit text-yellow-400"></i>
+                            git log --graph (ทั้งทีม)
                         </h3>
-                        <div id="collab-explanation" class="text-xs text-gray-300 space-y-2 leading-relaxed">
-                            <p class="p-3 bg-gray-950 rounded-xl border border-gray-800">
-                                📌 <strong class="text-white">แนวคิดหลัก:</strong> ทุกคนมี Repo ของตัวเองในเครื่อง (Local) ส่วน <span class="text-purple-400">GitHub</span> เป็นตัวกลาง
-                                <br>• <code class="text-purple-300">push</code> = ส่งงานขึ้นกลาง
-                                <br>• <code class="text-purple-300">pull</code> = ดึงงานล่าสุดจากกลางลงมา
-                                <br>• <code class="text-purple-300">clone</code> = ก๊อป Repo ครั้งแรก
-                            </p>
+                        <div class="flex items-center gap-3 text-[10px] font-mono">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> A</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span> GitHub</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span> B</span>
                         </div>
                     </div>
+                    <div id="collab-git-log" class="bg-gray-950 rounded-xl border border-gray-800 p-3 font-mono text-xs overflow-y-auto flex-grow min-h-[240px]">
+                        <!-- populated by renderCollabGraph() -->
+                    </div>
                     <div class="mt-3 text-[11px] text-gray-500 border-t border-gray-800 pt-3">
-                        💡 กฎง่ายๆ: ก่อนเริ่มงานทุกวัน <code class="text-emerald-400">git pull</code> ก่อนเสมอ เพื่อดึงงานเพื่อนร่วมทีมลงมาให้ล่าสุด
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-gray-500 inline-block"></span> = มี commit นี้</span>
+                        &nbsp;·&nbsp;
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-gray-800 ring-1 ring-gray-700 inline-block"></span> = ยังไม่มี (behind)</span>
                     </div>
                 </div>
             </div>
