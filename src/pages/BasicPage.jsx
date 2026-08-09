@@ -25,13 +25,13 @@ function Intro({ title, description, onReset, icon = 'fa-layer-group' }) {
 function Stage({ title, icon, accent, count, description, children }) {
     const tone = TONES[accent];
     return (
-        <div className={`bg-gray-900/80 border-2 ${tone.border} rounded-2xl p-4 flex flex-col min-h-80 relative overflow-hidden shadow-lg backdrop-blur-sm`}>
+        <div className={`stage-panel bg-gray-900/80 border-2 ${tone.border} rounded-2xl p-4 flex flex-col relative overflow-hidden shadow-lg backdrop-blur-sm`}>
             <div className="flex items-center justify-between border-b border-gray-800 pb-3 mb-3">
                 <div className="flex items-center gap-2"><i className={`fa-solid ${icon} ${tone.icon}`} /><h3 className="font-semibold text-gray-200">{title}</h3></div>
                 <span className={`${tone.badge} text-xs px-2.5 py-0.5 rounded-full font-mono`}>{count}</span>
             </div>
             <p className="text-xs text-gray-400 mb-3">{description}</p>
-            <div className="flex-grow flex flex-col gap-2 overflow-y-auto pr-1">{children}</div>
+            <div className="stage-list flex flex-col gap-2 overflow-y-auto pr-1">{children}</div>
         </div>
     );
 }
