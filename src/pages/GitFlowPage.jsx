@@ -6,17 +6,17 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 function FlowEdge({ edge, animate }) {
     const isMerge = edge.type === 'merge';
     const markerId = `flow-arrow-${edge.color.replace('#', '')}`;
-    return <path
-        key={edge.id}
-        className={`flow-edge flow-edge-${edge.type}${animate ? ' flow-edge-new' : ''}`}
-        d={edge.d}
-        pathLength="1"
-        style={{
-            stroke: edge.color,
-            strokeDasharray: isMerge ? '0.04 0.03' : '1 1'
-        }}
-        markerEnd={`url(#${markerId})`}
-    />;
+    const strokeDasharray = isMerge ? '0.04 0.03' : '1 1';
+    return <g className="flow-edge-group">
+        <path className={`flow-edge-track flow-edge-track-${edge.type}`} d={edge.d} pathLength="1" style={{ stroke: edge.color, strokeDasharray }} />
+        <path
+            className={`flow-edge flow-edge-${edge.type}${animate ? ' flow-edge-new' : ''}`}
+            d={edge.d}
+            pathLength="1"
+            style={{ stroke: edge.color, strokeDasharray }}
+            markerEnd={`url(#${markerId})`}
+        />
+    </g>;
 }
 
 function GitFlowGraph({ state, layout }) {

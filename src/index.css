@@ -79,6 +79,9 @@
 .flow-graph-svg { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .flow-nodes { position: absolute; inset: 0; z-index: 1; }
 .flow-lane { stroke-opacity: 0.16; stroke-width: 2; stroke-dasharray: 4 6; vector-effect: non-scaling-stroke; }
+.flow-edge-group { overflow: visible; }
+.flow-edge-track { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.22; vector-effect: non-scaling-stroke; }
+.flow-edge-track-merge { stroke-width: 3.5; }
 .flow-edge { fill: none; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .flow-edge-merge { stroke-width: 3.5; }
 .flow-edge-new { animation: flowEdgeDraw 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
