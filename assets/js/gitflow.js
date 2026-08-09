@@ -1,205 +1,255 @@
 // ==========================================
-// PAGE 3: GIT FLOW & BRANCHING GRAPH LOGIC
+// PAGE 3: GIT FLOW STORY MODE
+// Press Space (or "ถัดไป") to walk through a narrated Git Flow one step at a
+// time. Each step drives the same commit-graph engine (checkout/commit/merge/
+// new feature branch) so the graph grows and animates as the story unfolds.
 // ==========================================
-let gitFlowStep = 0;
-
-/*
-   Graph Nodes Definition:
-   y-positions: main = 40px, dev = 120px, feature = 200px
-*/
-const flowNodes = [
-    // Initial Nodes
-    { id: 'c1', branch: 'main', x: 60, y: 40, label: 'c1: Initial', color: '#10B981', visible: true },
-    { id: 'c2', branch: 'dev', x: 160, y: 120, label: 'c2: Init Dev', color: '#3B82F6', visible: true, parent: 'c1' },
-    
-    // Step 1: Branch Feature
-    { id: 'f1', branch: 'feature', x: 280, y: 200, label: 'f1: Checkout', color: '#A855F7', visible: false, parent: 'c2' },
-    
-    // Step 2: Commit on Feature
-    { id: 'f2', branch: 'feature', x: 400, y: 200, label: 'f2: Add Login', color: '#A855F7', visible: false, parent: 'f1' },
-    
-    // Step 3: Merge Feature to Dev
-    { id: 'c3', branch: 'dev', x: 520, y: 120, label: 'c3: Merge Feature', color: '#3B82F6', visible: false, parent: 'c2', mergeParent: 'f2' },
-    
-    // Step 4: Merge Dev to Main
-    { id: 'm1', branch: 'main', x: 640, y: 40, label: 'm1: Release v1.0', color: '#10B981', visible: false, parent: 'c1', mergeParent: 'c3' }
+const FLOW_BASE = {
+    main: { y: 40,  color: '#10B981', tw: 'emerald' },
+    dev:  { y: 110, color: '#3B82F6', tw: 'blue' }
+};
+const FLOW_FEATURES = [
+    { name: 'feature/login',   y: 180, color: '#A855F7', tw: 'purple' },
+    { name: 'feature/profile', y: 250, color: '#EC4899', tw: 'pink' }
 ];
 
+let flowState;
+let flowStoryIndex = 0;
+
+function flowInitState() {
+    flowState = {
+        current: 'dev',
+        counter: 2,
+        x: 260,
+        featureCount: 0,
+        nodes: [
+            { id: 'c1', branch: 'main', x: 60,  y: 40,  color: '#10B981', label: 'c1', parent: null },
+            { id: 'c2', branch: 'dev',  x: 160, y: 110, color: '#3B82F6', label: 'c2', parent: 'c1' }
+        ],
+        branches: [
+            { name: 'main', y: 40,  color: '#10B981', tw: 'emerald', tip: 'c1' },
+            { name: 'dev',  y: 110, color: '#3B82F6', tw: 'blue',    tip: 'c2' }
+        ]
+    };
+}
+
+const flowBranch = (name) => flowState.branches.find(b => b.name === name);
+
+function flowSetExplanation(html) {
+    const el = document.getElementById('flow-explanation');
+    if (el) el.innerHTML = html;
+}
+
+// --- Low-level engine ops (used by the story) ---
+function flowNewFeature() {
+    if (flowState.featureCount >= FLOW_FEATURES.length) return;
+    const f = FLOW_FEATURES[flowState.featureCount];
+    const from = flowBranch(flowState.current);
+    flowState.branches.push({ name: f.name, y: f.y, color: f.color, tw: f.tw, tip: from.tip });
+    flowState.current = f.name;
+    flowState.featureCount++;
+    renderGitFlowGraph();
+}
+
+function flowCheckout(branch) {
+    flowState.current = branch;
+    renderGitFlowGraph();
+}
+
+function flowCommit() {
+    const b = flowBranch(flowState.current);
+    flowState.counter++;
+    const id = 'c' + flowState.counter;
+    flowState.nodes.push({ id, branch: b.name, x: flowState.x, y: b.y, color: b.color, label: id, parent: b.tip });
+    b.tip = id;
+    flowState.x += 90;
+    renderGitFlowGraph();
+}
+
+function flowMerge(from) {
+    const to = flowBranch(flowState.current);
+    const src = flowBranch(from);
+    if (!src || from === to.name) return;
+    flowState.counter++;
+    const id = 'm' + flowState.counter;
+    flowState.nodes.push({ id, branch: to.name, x: flowState.x, y: to.y, color: to.color, label: id, parent: to.tip, mergeParent: src.tip });
+    to.tip = id;
+    flowState.x += 90;
+    renderGitFlowGraph();
+}
+
+// --- The narrated story (each Space press runs one entry) ---
+const FLOW_STORY = [
+    {
+        cmd: 'git checkout -b feature/login dev',
+        do: () => { flowState.current = 'dev'; flowNewFeature(); },
+        text: 'พนักงานคนแรกรับงานทำระบบ Login จึง <b>แตก branch</b> <code class="text-purple-300">feature/login</code> ออกจาก <code class="text-blue-300">dev</code> เพื่อทำงานแยกโดยไม่กระทบใคร'
+    },
+    {
+        cmd: 'git commit -m "add login form"',
+        do: () => flowCommit(),
+        text: 'เขียนฟอร์ม login แล้ว <b>commit</b> — งานอยู่บน <code class="text-purple-300">feature/login</code> เท่านั้น dev/main ยังไม่เปลี่ยน'
+    },
+    {
+        cmd: 'git commit -m "validate password"',
+        do: () => flowCommit(),
+        text: 'commit เพิ่มอีกก้อน (ตรวจรหัสผ่าน) — เห็นว่า branch feature ยาวขึ้นเรื่อยๆ ตามงานที่ทำ'
+    },
+    {
+        cmd: 'git checkout dev',
+        do: () => flowCheckout('dev'),
+        text: 'ทำ feature เสร็จแล้ว <b>สลับกลับมาที่</b> <code class="text-blue-300">dev</code> เพื่อเตรียมรวมงาน'
+    },
+    {
+        cmd: 'git merge feature/login',
+        do: () => flowMerge('feature/login'),
+        text: '<b>merge</b> งาน login กลับเข้า <code class="text-blue-300">dev</code> เกิดเป็น merge commit — ตอนนี้ dev มีฟีเจอร์ login แล้ว'
+    },
+    {
+        cmd: 'git checkout -b feature/profile dev',
+        do: () => { flowState.current = 'dev'; flowNewFeature(); },
+        text: 'อีกคนรับงานหน้า Profile จึงแตก <code class="text-pink-300">feature/profile</code> จาก dev — <b>ทำขนานกันได้</b> โดยไม่ชนกัน'
+    },
+    {
+        cmd: 'git commit -m "add profile page"',
+        do: () => flowCommit(),
+        text: 'ทำหน้า profile แล้ว commit บน branch ของตัวเอง'
+    },
+    {
+        cmd: 'git checkout dev',
+        do: () => flowCheckout('dev'),
+        text: 'กลับมาที่ <code class="text-blue-300">dev</code> อีกครั้งเพื่อรวมงาน profile'
+    },
+    {
+        cmd: 'git merge feature/profile',
+        do: () => flowMerge('feature/profile'),
+        text: '<b>merge</b> profile เข้า dev — ตอนนี้ <code class="text-blue-300">dev</code> รวมทั้ง login และ profile ครบ พร้อมทดสอบ'
+    },
+    {
+        cmd: 'git checkout main',
+        do: () => flowCheckout('main'),
+        text: 'ทดสอบบน dev ผ่านหมดแล้ว สลับไป <code class="text-emerald-300">main</code> เพื่อปล่อยขึ้นระบบจริง'
+    },
+    {
+        cmd: 'git merge dev',
+        do: () => flowMerge('dev'),
+        text: '🎉 <b>Release!</b> merge <code class="text-blue-300">dev</code> เข้า <code class="text-emerald-300">main</code> — โค้ดทั้งหมดขึ้นโปรดักชันแล้ว นี่คือวงจร Git Flow มาตรฐาน'
+    }
+];
+
+function advanceStory() {
+    if (!flowState) resetGitFlow();
+    if (flowStoryIndex >= FLOW_STORY.length) return;
+    const step = FLOW_STORY[flowStoryIndex];
+    step.do();
+    flowStoryIndex++;
+    flowSetExplanation(`
+        <div class="p-3 bg-gray-950 border border-gray-800 rounded-xl space-y-1">
+            <div class="font-bold text-amber-300 font-mono text-xs">$ ${step.cmd}</div>
+            <p class="leading-relaxed">${step.text}</p>
+        </div>
+    `);
+    renderStoryControls();
+}
+
+// --- Rendering ---
 function renderGitFlowGraph() {
+    if (!flowState) flowInitState();
+
     const svgLines = document.getElementById('git-graph-lines');
     const container = document.getElementById('git-nodes-container');
+    const inner = document.getElementById('git-graph-inner');
     if (!svgLines || !container) return;
+
+    const maxX = flowState.nodes.reduce((m, n) => Math.max(m, n.x), 0);
+    if (inner) inner.style.width = (maxX + 100) + 'px';
 
     svgLines.innerHTML = '';
     container.innerHTML = '';
 
-    // Draw Horizontal Branch Guidelines
-    const linesY = [
-        { y: 40, color: 'rgba(16, 185, 129, 0.15)', name: 'main' },
-        { y: 120, color: 'rgba(59, 130, 246, 0.15)', name: 'dev' },
-        { y: 200, color: 'rgba(168, 85, 247, 0.15)', name: 'feature/auth' }
-    ];
-
-    linesY.forEach(l => {
-        svgLines.innerHTML += `<line x1="0" y1="${l.y}" x2="100%" y2="${l.y}" stroke="${l.color}" stroke-width="2" stroke-dasharray="4"/>`;
+    // Guidelines per branch lane
+    flowState.branches.forEach(b => {
+        svgLines.innerHTML += `<line x1="0" y1="${b.y}" x2="100%" y2="${b.y}" stroke="${b.color}" stroke-opacity="0.15" stroke-width="2" stroke-dasharray="4"/>`;
     });
 
-    // Filter Visible Nodes
-    const visibleNodes = flowNodes.filter(n => n.visible);
-
-    // Draw Connections / Edges
-    visibleNodes.forEach(node => {
+    // Edges
+    flowState.nodes.forEach(node => {
         if (node.parent) {
-            const parentNode = flowNodes.find(n => n.id === node.parent);
-            if (parentNode && parentNode.visible) {
-                svgLines.innerHTML += `<line x1="${parentNode.x}" y1="${parentNode.y}" x2="${node.x}" y2="${node.y}" stroke="${node.color}" stroke-width="3" stroke-linecap="round"/>`;
-            }
+            const p = flowState.nodes.find(n => n.id === node.parent);
+            if (p) svgLines.innerHTML += `<line x1="${p.x}" y1="${p.y}" x2="${node.x}" y2="${node.y}" stroke="${node.color}" stroke-width="3" stroke-linecap="round"/>`;
         }
         if (node.mergeParent) {
-            const mergeNode = flowNodes.find(n => n.id === node.mergeParent);
-            if (mergeNode && mergeNode.visible) {
-                svgLines.innerHTML += `<line x1="${mergeNode.x}" y1="${mergeNode.y}" x2="${node.x}" y2="${node.y}" stroke="${node.color}" stroke-width="3" stroke-dasharray="3,3" stroke-linecap="round"/>`;
-            }
+            const mp = flowState.nodes.find(n => n.id === node.mergeParent);
+            if (mp) svgLines.innerHTML += `<line x1="${mp.x}" y1="${mp.y}" x2="${node.x}" y2="${node.y}" stroke="${node.color}" stroke-width="3" stroke-dasharray="3,3" stroke-linecap="round"/>`;
         }
     });
 
-    // Draw Nodes
-    visibleNodes.forEach(node => {
-        const nodeDiv = document.createElement('div');
-        nodeDiv.className = 'absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer node-pop';
-        nodeDiv.style.left = `${node.x}px`;
-        nodeDiv.style.top = `${node.y}px`;
-
-        nodeDiv.innerHTML = `
-            <div class="w-7 h-7 rounded-full flex items-center justify-center border-2 border-gray-900 shadow-lg text-xs font-bold text-white transition-transform group-hover:scale-125" style="background-color: ${node.color}">
+    // Nodes (only the most recently added one pops, so the graph doesn't re-flicker each step)
+    const newestId = flowState.nodes.length ? flowState.nodes[flowState.nodes.length - 1].id : null;
+    flowState.nodes.forEach(node => {
+        const branch = flowBranch(node.branch);
+        const isTip = branch && branch.tip === node.id;
+        const div = document.createElement('div');
+        div.className = 'absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer' + (node.id === newestId ? ' node-pop' : '');
+        div.style.left = `${node.x}px`;
+        div.style.top = `${node.y}px`;
+        div.innerHTML = `
+            <div class="w-7 h-7 rounded-full flex items-center justify-center border-2 ${isTip ? 'border-white' : 'border-gray-900'} shadow-lg text-xs font-bold text-white transition-transform group-hover:scale-125" style="background-color: ${node.color}">
                 <i class="fa-solid fa-code-commit text-[10px]"></i>
             </div>
             <span class="mt-1 text-[10px] font-mono bg-gray-900/90 text-gray-200 px-2 py-0.5 rounded border border-gray-800 whitespace-nowrap shadow-md">
                 ${node.label}
             </span>
         `;
-        container.appendChild(nodeDiv);
+        container.appendChild(div);
     });
+
+    renderStoryControls();
 }
 
-// Flow Steps Functions
-function flowStep1CheckoutFeature() {
-    gitFlowStep = 1;
-    flowNodes.find(n => n.id === 'f1').visible = true;
+function renderStoryControls() {
+    // HEAD badge
+    const curB = flowBranch(flowState.current);
+    const badge = document.getElementById('current-head-badge');
+    if (badge && curB) {
+        badge.innerText = 'HEAD: ' + flowState.current;
+        badge.className = `px-3 py-1 bg-${curB.tw}-500/10 border border-${curB.tw}-500/30 text-${curB.tw}-400 text-xs font-mono rounded-full`;
+    }
 
-    document.getElementById('current-head-badge').innerText = 'HEAD อยู่ที่: feature/auth';
-    document.getElementById('current-head-badge').className = 'px-3 py-1 bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-mono rounded-full';
+    // Progress
+    const prog = document.getElementById('story-progress');
+    if (prog) prog.innerText = `ขั้น ${flowStoryIndex}/${FLOW_STORY.length}`;
 
-    document.getElementById('flow-explanation').innerHTML = `
-        <div class="p-3 bg-purple-500/10 border border-purple-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-purple-400 font-mono text-xs">คำสั่ง: git checkout -b feature/auth dev</div>
-            <p>สร้าง Branch ใหม่ชื่อ <code class="text-purple-300">feature/auth</code> โดยแตกยอดออกมาจากจุดล่าสุดของ <code class="text-blue-300">dev</code></p>
-        </div>
-    `;
-
-    // Button States
-    document.getElementById('flow-btn-1').disabled = true;
-    document.getElementById('flow-btn-1').classList.add('opacity-50', 'cursor-not-allowed');
-
-    const btn2 = document.getElementById('flow-btn-2');
-    btn2.disabled = false;
-    btn2.className = "mt-3 w-full py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-mono transition font-semibold shadow-lg shadow-purple-600/20";
-
-    renderGitFlowGraph();
-}
-
-function flowStep2CommitFeature() {
-    gitFlowStep = 2;
-    flowNodes.find(n => n.id === 'f2').visible = true;
-
-    document.getElementById('flow-explanation').innerHTML = `
-        <div class="p-3 bg-purple-500/10 border border-purple-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-purple-400 font-mono text-xs">คำสั่ง: git commit -m "Add Login"</div>
-            <p>พัฒนาโค้ดและสร้าง Commit snapshot (f2) บน Branch <code class="text-purple-300">feature/auth</code> โดยไม่กระทบ Branch อื่นๆ</p>
-        </div>
-    `;
-
-    document.getElementById('flow-btn-2').disabled = true;
-    document.getElementById('flow-btn-2').classList.add('opacity-50', 'cursor-not-allowed');
-
-    const btn3 = document.getElementById('flow-btn-3');
-    btn3.disabled = false;
-    btn3.className = "mt-3 w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-mono transition font-semibold shadow-lg shadow-blue-600/20";
-
-    renderGitFlowGraph();
-}
-
-function flowStep3MergeToDev() {
-    gitFlowStep = 3;
-    flowNodes.find(n => n.id === 'c3').visible = true;
-
-    document.getElementById('current-head-badge').innerText = 'HEAD อยู่ที่: dev';
-    document.getElementById('current-head-badge').className = 'px-3 py-1 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-mono rounded-full';
-
-    document.getElementById('flow-explanation').innerHTML = `
-        <div class="p-3 bg-blue-500/10 border border-blue-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-blue-400 font-mono text-xs">คำสั่ง: git checkout dev && git merge feature/auth</div>
-            <p>สลับกลับมาที่ <code class="text-blue-300">dev</code> แล้วดึงรวมโค้ดจาก <code class="text-purple-300">feature/auth</code> เข้ามารวมกันเกิดเป็น Merge Commit (c3)</p>
-        </div>
-    `;
-
-    document.getElementById('flow-btn-3').disabled = true;
-    document.getElementById('flow-btn-3').classList.add('opacity-50', 'cursor-not-allowed');
-
-    const btn4 = document.getElementById('flow-btn-4');
-    btn4.disabled = false;
-    btn4.className = "mt-3 w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-mono transition font-semibold shadow-lg shadow-emerald-600/20";
-
-    renderGitFlowGraph();
-}
-
-function flowStep4MergeToMain() {
-    gitFlowStep = 4;
-    flowNodes.find(n => n.id === 'm1').visible = true;
-
-    document.getElementById('current-head-badge').innerText = 'HEAD อยู่ที่: main';
-    document.getElementById('current-head-badge').className = 'px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono rounded-full';
-
-    document.getElementById('flow-explanation').innerHTML = `
-        <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-1">
-            <div class="font-bold text-emerald-400 font-mono text-xs">คำสั่ง: git checkout main && git merge dev</div>
-            <p>🎉 สลับไปที่ <code class="text-emerald-300">main</code> เพื่อปล่อย Release เวอร์ชันใหม่สำเร็จ! โค้ดทั้งหมดพร้อมใช้งานบนระบบจริงแล้ว</p>
-        </div>
-    `;
-
-    document.getElementById('flow-btn-4').disabled = true;
-    document.getElementById('flow-btn-4').classList.add('opacity-50', 'cursor-not-allowed');
-
-    renderGitFlowGraph();
+    // Next button
+    const next = document.getElementById('story-next');
+    if (next) {
+        const done = flowStoryIndex >= FLOW_STORY.length;
+        next.disabled = done;
+        next.className = 'flex-1 py-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 ' +
+            (done ? 'bg-gray-800 text-gray-600 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/20');
+        next.innerHTML = done
+            ? '✅ จบเรื่องแล้ว — กด "เริ่มใหม่"'
+            : 'ถัดไป <kbd class="px-1.5 py-0.5 bg-black/30 rounded text-xs border border-white/20">Space</kbd>';
+    }
 }
 
 function resetGitFlow() {
-    gitFlowStep = 0;
-    flowNodes.forEach(n => {
-        if (n.id !== 'c1' && n.id !== 'c2') {
-            n.visible = false;
-        }
-    });
-
-    document.getElementById('current-head-badge').innerText = 'HEAD อยู่ที่: dev';
-    document.getElementById('current-head-badge').className = 'px-3 py-1 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-mono rounded-full';
-
-    document.getElementById('flow-explanation').innerHTML = `
-        <p class="p-3 bg-gray-950 rounded-xl border border-gray-800 text-xs">
-            📌 <strong class="text-white">เริ่มต้น:</strong> ปัจจุบันคุณมี Branch <span class="text-emerald-400">main</span> ไว้สำหรับโค้ดขึ้นระบบจริง และ <span class="text-blue-400">dev</span> ไว้สำหรับรวบรวมฟีเจอร์ในทีม
+    flowInitState();
+    flowStoryIndex = 0;
+    flowSetExplanation(`
+        <p class="p-3 bg-gray-950 rounded-xl border border-gray-800 text-xs leading-relaxed">
+            📌 <strong class="text-white">เริ่มต้น:</strong> มี <span class="text-emerald-400">main</span> (โปรดักชัน) และ <span class="text-blue-400">dev</span> (รวมงานทีม)
+            <br>กด <kbd class="px-1.5 py-0.5 bg-gray-800 rounded border border-gray-700">Space</kbd> เพื่อเริ่มเล่าเรื่อง Git Flow ทีละขั้น
         </p>
-    `;
-
-    // Reset buttons
-    const btn1 = document.getElementById('flow-btn-1');
-    btn1.disabled = false;
-    btn1.className = "mt-3 w-full py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-mono transition font-semibold shadow-lg shadow-purple-600/20";
-
-    ['btn-2', 'btn-3', 'btn-4'].forEach(id => {
-        const btn = document.getElementById(`flow-${id}`);
-        btn.disabled = true;
-        btn.className = "mt-3 w-full py-2 bg-gray-800 text-gray-500 rounded-lg text-xs font-mono transition font-semibold cursor-not-allowed";
-    });
-
+    `);
     renderGitFlowGraph();
 }
+
+// Space advances the story when the Git Flow page is visible
+window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' && e.key !== ' ') return;
+    const flow = document.getElementById('page-flow');
+    if (!flow || flow.classList.contains('hidden')) return;
+    e.preventDefault();
+    advanceStory();
+});

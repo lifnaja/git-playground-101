@@ -379,18 +379,22 @@
             <!-- Flow Visualizer Graph Canvas Container -->
             <div class="bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl relative min-h-[380px] flex flex-col justify-between overflow-x-auto">
                 <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center gap-6 text-xs font-semibold">
+                    <div class="flex items-center gap-4 text-xs font-semibold flex-wrap">
                         <div class="flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-                            <span class="text-emerald-400">main (Production)</span>
+                            <span class="text-emerald-400">main</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full bg-blue-500"></span>
-                            <span class="text-blue-400">dev (Development)</span>
+                            <span class="text-blue-400">dev</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full bg-purple-500"></span>
-                            <span class="text-purple-400">feature/auth (Feature Branch)</span>
+                            <span class="text-purple-400">feature/login</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-pink-500"></span>
+                            <span class="text-pink-400">feature/profile</span>
                         </div>
                     </div>
                     <span id="current-head-badge" class="px-3 py-1 bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-mono rounded-full">
@@ -398,14 +402,16 @@
                     </span>
                 </div>
 
-                <!-- SVG Graph Area for Commits & Lines -->
-                <div class="relative w-full h-64 bg-gray-950/60 rounded-xl border border-gray-800/80 p-4 overflow-hidden">
-                    <svg id="git-graph-lines" class="absolute inset-0 w-full h-full pointer-events-none">
-                        <!-- Connecting lines generated dynamically -->
-                    </svg>
-                    <!-- Commits Nodes Overlay Container -->
-                    <div id="git-nodes-container" class="relative w-full h-full z-10">
-                        <!-- Commit Nodes inserted via JS -->
+                <!-- SVG Graph Area for Commits & Lines (scrolls horizontally as history grows) -->
+                <div class="relative w-full h-72 bg-gray-950/60 rounded-xl border border-gray-800/80 overflow-x-auto overflow-y-hidden">
+                    <div id="git-graph-inner" class="relative h-full min-w-full">
+                        <svg id="git-graph-lines" class="absolute inset-0 h-full pointer-events-none" style="width:100%">
+                            <!-- Connecting lines generated dynamically -->
+                        </svg>
+                        <!-- Commits Nodes Overlay Container -->
+                        <div id="git-nodes-container" class="absolute inset-0 z-10">
+                            <!-- Commit Nodes inserted via JS -->
+                        </div>
                     </div>
                 </div>
 
@@ -420,55 +426,26 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Controls -->
                 <div class="lg:col-span-2 bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-xl flex flex-col gap-4">
-                    <h3 class="text-md font-semibold text-gray-200 flex items-center gap-2">
-                        <i class="fa-solid fa-sliders text-blue-400"></i>
-                        ขั้นตอนการทำงานจำลองตามสถานการณ์จริง
-                    </h3>
+                    <div>
+                        <h3 class="text-md font-semibold text-gray-200 flex items-center gap-2">
+                            <i class="fa-solid fa-clapperboard text-blue-400"></i>
+                            โหมด Story — เล่า Git Flow ทีละขั้น
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">กด <kbd class="px-1.5 py-0.5 bg-gray-800 rounded border border-gray-700 text-[10px]">Space</kbd> (หรือปุ่ม "ถัดไป") เพื่อเดินเรื่องทีละก้าว — ดูกราฟค่อยๆ งอกพร้อมคำบรรยายทางขวา</p>
+                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- Step 1: Checkout Feature -->
-                        <div class="p-3 bg-gray-950 border border-gray-800 rounded-xl flex flex-col justify-between">
-                            <div>
-                                <div class="text-xs font-mono text-purple-400 font-bold mb-1">ขั้นตอนที่ 1: สร้าง Feature</div>
-                                <p class="text-xs text-gray-400">แตก Branch จาก <code class="text-blue-400">dev</code> เพื่อทำฟีเจอร์ใหม่</p>
-                            </div>
-                            <button id="flow-btn-1" onclick="flowStep1CheckoutFeature()" class="mt-3 w-full py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-mono transition font-semibold shadow-lg shadow-purple-600/20">
-                                git checkout -b feature/auth dev
-                            </button>
-                        </div>
+                    <div class="flex items-center gap-3">
+                        <button id="story-next" onclick="advanceStory()" class="flex-1 py-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/20">
+                            ถัดไป <kbd class="px-1.5 py-0.5 bg-black/30 rounded text-xs border border-white/20">Space</kbd>
+                        </button>
+                        <button onclick="resetGitFlow()" class="px-4 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-lg border border-gray-700 text-sm flex items-center gap-2 transition">
+                            <i class="fa-solid fa-rotate-right"></i> เริ่มใหม่
+                        </button>
+                        <span id="story-progress" class="text-xs text-gray-400 font-mono ml-auto">ขั้น 0/11</span>
+                    </div>
 
-                        <!-- Step 2: Commit Feature -->
-                        <div class="p-3 bg-gray-950 border border-gray-800 rounded-xl flex flex-col justify-between">
-                            <div>
-                                <div class="text-xs font-mono text-purple-400 font-bold mb-1">ขั้นตอนที่ 2: ทำงานบน Feature</div>
-                                <p class="text-xs text-gray-400">เขียนโค้ดและสร้าง Commit เพิ่มบน branch นี้</p>
-                            </div>
-                            <button id="flow-btn-2" onclick="flowStep2CommitFeature()" class="mt-3 w-full py-2 bg-gray-800 text-gray-500 rounded-lg text-xs font-mono transition font-semibold cursor-not-allowed" disabled>
-                                git commit -m "Add Login"
-                            </button>
-                        </div>
-
-                        <!-- Step 3: Merge Feature to Dev -->
-                        <div class="p-3 bg-gray-950 border border-gray-800 rounded-xl flex flex-col justify-between">
-                            <div>
-                                <div class="text-xs font-mono text-blue-400 font-bold mb-1">ขั้นตอนที่ 3: Merge กลับ Dev</div>
-                                <p class="text-xs text-gray-400">นำโค้ดที่ทำเสร็จแล้วกลับเข้ารวมใน <code class="text-blue-400">dev</code></p>
-                            </div>
-                            <button id="flow-btn-3" onclick="flowStep3MergeToDev()" class="mt-3 w-full py-2 bg-gray-800 text-gray-500 rounded-lg text-xs font-mono transition font-semibold cursor-not-allowed" disabled>
-                                git checkout dev && git merge feature/auth
-                            </button>
-                        </div>
-
-                        <!-- Step 4: Merge Dev to Main -->
-                        <div class="p-3 bg-gray-950 border border-gray-800 rounded-xl flex flex-col justify-between">
-                            <div>
-                                <div class="text-xs font-mono text-emerald-400 font-bold mb-1">ขั้นตอนที่ 4: Release ขึ้น Main</div>
-                                <p class="text-xs text-gray-400">เมื่อทดสอบใน Dev ผ่าน นำไปปรับขึ้นโปรดักชัน <code class="text-emerald-400">main</code></p>
-                            </div>
-                            <button id="flow-btn-4" onclick="flowStep4MergeToMain()" class="mt-3 w-full py-2 bg-gray-800 text-gray-500 rounded-lg text-xs font-mono transition font-semibold cursor-not-allowed" disabled>
-                                git checkout main && git merge dev
-                            </button>
-                        </div>
+                    <div class="text-[11px] text-gray-500 border-t border-gray-800 pt-3">
+                        💡 เหมาะสำหรับผู้สอนกดเล่าหน้าห้อง — เส้นทึบ = ลำดับ commit ปกติ, เส้นประ = การ merge, วงกลมขอบขาว = commit ล่าสุดของแต่ละ branch
                     </div>
                 </div>
 
@@ -480,11 +457,9 @@
                             คำอธิบายสถาปัตยกรรม Git Flow
                         </h3>
                         <div id="flow-explanation" class="text-xs text-gray-300 space-y-2 leading-relaxed">
-                            <p class="p-3 bg-gray-950 rounded-xl border border-gray-800">
-                                📌 <strong class="text-white">เริ่มต้น:</strong> ปัจจุบันคุณมี Branch <span class="text-emerald-400">main</span> ไว้สำหรับโค้ดขึ้นระบบจริง และ <span class="text-blue-400">dev</span> ไว้สำหรับรวบรวมฟีเจอร์ในทีม
-                            </p>
-                            <p class="text-gray-400">
-                                ลองกดปุ่ม <strong>"ขั้นตอนที่ 1"</strong> ทางซ้ายเพื่อดูจำลองการแตกย่อย Branch ทำงานอย่างปลอดภัยโดยไม่กระทบโค้ดหลัก!
+                            <p class="p-3 bg-gray-950 rounded-xl border border-gray-800 leading-relaxed">
+                                📌 <strong class="text-white">เริ่มต้น:</strong> มี <span class="text-emerald-400">main</span> (โปรดักชัน) และ <span class="text-blue-400">dev</span> (รวมงานทีม)
+                                <br>กด <kbd class="px-1.5 py-0.5 bg-gray-800 rounded border border-gray-700">Space</kbd> เพื่อเริ่มเล่าเรื่อง Git Flow ทีละขั้น
                             </p>
                         </div>
                     </div>
