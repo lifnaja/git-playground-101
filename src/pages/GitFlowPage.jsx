@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { FLOW_STORY, createFlowState, flowCurrentStep, flowReducer, layoutFlowGraph } from '../domain/gitflow';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 function FlowEdge({ edge, animate }) {
     const isMerge = edge.type === 'merge';
     const markerId = `flow-arrow-${edge.color.replace('#', '')}`;
@@ -41,13 +39,18 @@ function GitFlowGraph({ state, layout }) {
                     <defs>{[...new Set(layout.edges.map(edge => edge.color))].map(color => <marker key={color} id={`flow-arrow-${color.replace('#', '')}`} viewBox="0 -4 8 8" markerWidth="8" markerHeight="8" refX="7" refY="0" orient="auto" markerUnits="strokeWidth"><path d="M0,-4 L8,0 L0,4" fill="none" stroke={color} strokeWidth="1.5" /></marker>)}</defs>
                     <g className="flow-lanes">{layout.lanes.map(lane => <line key={lane.name} x1="0" y1={lane.y} x2={layout.width} y2={lane.y} stroke={lane.color} className="flow-lane" />)}</g>
                     <g className="flow-edges">{layout.edges.map(edge => <FlowEdge key={edge.id} edge={edge} animate={!isInitial && !seenRef.current.edges.has(edge.id)} />)}</g>
+                    <g className="flow-nodes" aria-label="Commits">{layout.nodes.map(node => {
+                        const isNew = !isInitial && !seenRef.current.nodes.has(node.id);
+                        const labelWidth = Math.max(34, node.label.length * 8 + 14);
+                        return <g key={node.id} className={`flow-node${isNew ? ' flow-node-new' : ''}`} transform={`translate(${node.x} ${node.y})`} role="img" aria-label={`Commit ${node.label}`}>
+                            <circle className="flow-node-dot" r="16" fill={node.color} stroke={node.isTip ? '#fff' : '#111827'} strokeWidth="2" />
+                            <line x1="-7" y1="0" x2="7" y2="0" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+                            <circle cx="0" cy="0" r="4" fill={node.color} stroke="#fff" strokeWidth="1.5" />
+                            <rect x={-labelWidth / 2} y="24" width={labelWidth} height="27" rx="5" fill="#111827" stroke="#1f2937" strokeWidth="1" />
+                            <text x="0" y="42" textAnchor="middle" fill="#e5e7eb" fontFamily="'JetBrains Mono', monospace" fontSize="12" fontWeight="600">{node.label}</text>
+                        </g>;
+                    })}</g>
                 </svg>
-                <div className="flow-nodes" aria-label="Commits">
-                    {layout.nodes.map(node => <div key={node.id} className={`flow-node absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group ${!isInitial && !seenRef.current.nodes.has(node.id) ? 'node-pop' : ''}`} style={{ left: node.x, top: node.y }}>
-                        <div className={`flow-node-dot w-8 h-8 rounded-full flex items-center justify-center border-2 ${node.isTip ? 'border-white' : 'border-gray-900'} shadow-lg text-xs font-bold text-white`} style={{ backgroundColor: node.color }}><i className="fa-solid fa-code-commit text-[10px]" /></div>
-                        <span className="mt-1 text-[10px] font-mono bg-gray-900/90 text-gray-200 px-2 py-0.5 rounded border border-gray-800 whitespace-nowrap shadow-md">{node.label}</span>
-                    </div>)}
-                </div>
             </div>
         </div>
         <aside className="flow-branch-rail" aria-label="Branch labels">

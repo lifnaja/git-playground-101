@@ -63,6 +63,11 @@
     100% { transform: scale(1); opacity: 1; }
 }
 
+@keyframes svgNodeFade {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+}
+
 .flow-graph-layout {
     display: grid;
     grid-template-columns: 190px minmax(0, 1fr);
@@ -75,9 +80,11 @@
     overflow: hidden;
 }
 .flow-graph-scroll { grid-column: 2; grid-row: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
-.flow-graph-canvas { min-width: 100%; position: relative; }
+.flow-graph-canvas { flex: 0 0 auto; position: relative; }
 .flow-graph-svg { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
-.flow-nodes { position: absolute; inset: 0; z-index: 1; }
+.flow-nodes { pointer-events: none; }
+.flow-node { overflow: visible; }
+.flow-node-new { animation: svgNodeFade 0.35s ease-out both; }
 .flow-lane { stroke-opacity: 0.16; stroke-width: 2; stroke-dasharray: 4 6; vector-effect: non-scaling-stroke; }
 .flow-edge-group { overflow: visible; }
 .flow-edge-track { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.22; vector-effect: non-scaling-stroke; }
