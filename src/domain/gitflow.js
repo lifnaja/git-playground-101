@@ -126,9 +126,16 @@ export function flowReducer(state, action) {
     };
 }
 
+const NODE_RADIUS = 18;
+
 function edgePath(parent, node) {
-    if (parent.y === node.y) return `M ${parent.x} ${parent.y} H ${node.x}`;
-    return `M ${parent.x} ${parent.y} L ${node.x} ${node.y}`;
+    const dx = node.x - parent.x;
+    const dy = node.y - parent.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    const endX = node.x - (dx / distance) * NODE_RADIUS;
+    const endY = node.y - (dy / distance) * NODE_RADIUS;
+    if (parent.y === node.y) return `M ${parent.x} ${parent.y} H ${endX}`;
+    return `M ${parent.x} ${parent.y} L ${endX} ${endY}`;
 }
 
 export function layoutFlowGraph(state) {
