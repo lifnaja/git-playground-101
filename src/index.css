@@ -43,6 +43,7 @@
     .legend-dot.blue::before { @apply bg-blue-500; }
     .legend-dot.purple::before { @apply bg-purple-500; }
     .legend-dot.pink::before { @apply bg-pink-500; }
+    .legend-dot.orange::before { @apply bg-orange-500; }
 }
 
 .node-pop {
